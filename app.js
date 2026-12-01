@@ -107,65 +107,151 @@ class Component extends DCLogic {
     return path;
   }
   // Finds colored holds on a wall photo: classify each pixel by color, then group touching pixels into holds.
+  // Finds holds on a wall photo and traces each hold's real outline.
+  // 1) sort every pixel into plywood, grey panel, or a hold color; 2) group touching same-color pixels;
+  // 3) fold chalky white patches into the hold they sit on; 4) trace and smooth each group's edge.
   detectHolds(img) {
-    const W = 200, H = Math.max(20, Math.round(W * img.naturalHeight / img.naturalWidth));
+    const W = 320, H = Math.max(40, Math.round(W * img.naturalHeight / img.naturalWidth)), N = W * H;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, W, H);
-    const px = ctx.getImageData(0, 0, W, H).data, cols = this.holdColors(), lab = new Int8Array(W * H).fill(-1);
-    for (let i = 0; i < W * H; i++) {
+    const px = ctx.getImageData(0, 0, W, H).data, cols = this.holdColors();
+    const hh = new Float32Array(N), ss = new Float32Array(N), vv = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
       const r = px[i * 4] / 255, g = px[i * 4 + 1] / 255, b = px[i * 4 + 2] / 255;
-      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), v = mx, s = mx ? (mx - mn) / mx : 0, d = mx - mn;
-      let h = 0;
-      if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+      let h = 0; if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+      hh[i] = h; ss[i] = mx ? d / mx : 0; vv[i] = mx;
+    }
+    const wh = [], ws = [];
+    for (let i = 0; i < N; i += 3) if (hh[i] >= 15 && hh[i] < 50 && ss[i] > 0.12 && ss[i] < 0.65 && vv[i] > 0.4) { wh.push(hh[i]); ws.push(ss[i]); }
+    const med = (a, d) => { if (!a.length) return d; a.sort((x, y) => x - y); return a[a.length >> 1]; };
+    const woodH = med(wh, 33), woodS = med(ws, 0.3);
+    const lab = new Int8Array(N).fill(-1);
+    for (let i = 0; i < N; i++) {
+      const h = hh[i], s = ss[i], v = vv[i];
+      if (v < 0.3 && (s < 0.45 || v < 0.14)) { lab[i] = 8; continue; }
+      if (s < 0.14 && v > 0.72) { lab[i] = 7; continue; }
+      if (s < 0.2) continue;                                            // grey panels
+      if (Math.abs(h - woodH) < 14 && s < woodS + 0.22 && v > 0.35) continue; // plywood
       let k = -1;
-      if (v < 0.25) k = 8;
-      else if (s < 0.14 && v > 0.84) k = 7;
-      else if (h >= 18 && h < 44 && s < 0.68) k = -1; // plywood
-      else if ((h < 15 || h >= 345) && s > 0.5 && v > 0.3) k = 0;
-      else if (h >= 15 && h < 40 && s > 0.68 && v > 0.55) k = 1;
-      else if (h >= 40 && h < 68 && s > 0.5 && v > 0.5) k = 2;
-      else if (h >= 68 && h < 170 && s > 0.3 && v > 0.2) k = 3;
-      else if (h >= 170 && h < 255 && s > 0.3 && v > 0.2) k = 4;
-      else if (h >= 255 && h < 290 && s > 0.25 && v > 0.2) k = 5;
-      else if (h >= 290 && h < 345 && s > 0.3 && v > 0.35) k = 6;
+      if ((h < 14 || h >= 345) && s > 0.45) k = 0;
+      else if (h >= 14 && h < 38 && s > 0.6 && v > 0.5) k = 1;
+      else if (h >= 38 && h < 70 && s > 0.45 && v > 0.45) k = 2;
+      else if (h >= 70 && h < 170 && s > 0.32 && v > 0.14) k = 3;
+      else if (h >= 170 && h < 236 && s > 0.45 && v > 0.25) k = 4;
+      else if (h >= 236 && h < 295 && s > 0.3) k = 5;
+      else if (h >= 295 && h < 345 && s > 0.3) k = 6;
       lab[i] = k;
     }
-    const seen = new Uint8Array(W * H), out = [], minA = Math.max(5, W * H * 0.00015), maxA = W * H * 0.03, stack = [];
-    for (let i = 0; i < W * H; i++) {
-      if (seen[i] || lab[i] < 0) continue;
-      const k = lab[i]; let area = 0, sx = 0, sy = 0; stack.length = 0; stack.push(i); seen[i] = 1;
-      while (stack.length) {
-        const j = stack.pop(), x = j % W, y = (j - x) / W; area++; sx += x; sy += y;
-        const nb = [x > 0 ? j - 1 : -1, x < W - 1 ? j + 1 : -1, y > 0 ? j - W : -1, y < H - 1 ? j + W : -1];
-        for (let q = 0; q < 4; q++) { const n = nb[q]; if (n >= 0 && !seen[n] && lab[n] === k) { seen[n] = 1; stack.push(n); } }
+    const morph = (m, grow) => { const o = new Uint8Array(N); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let any = !grow; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; const on = xx >= 0 && yy >= 0 && xx < W && yy < H && m[yy * W + xx]; if (grow && on) any = true; if (!grow && !on) any = false; } o[y * W + x] = any ? 1 : 0; } return o; };
+    const cid = new Int32Array(N), info = [null], stack = [];
+    const minA = 25, maxA = N * 0.05;
+    [0, 1, 2, 3, 4, 5, 6, 8, 7].forEach((k) => {
+      let m = new Uint8Array(N); for (let i = 0; i < N; i++) m[i] = lab[i] === k ? 1 : 0;
+      m = morph(morph(m, true), false);
+      if (k >= 7) m = morph(morph(m, false), true);
+      for (let i = 0; i < N; i++) {
+        if (!m[i] || cid[i]) continue;
+        const id = info.length, list = []; stack.length = 0; stack.push(i); cid[i] = id;
+        while (stack.length) {
+          const j = stack.pop(), x = j % W; list.push(j);
+          const nb = [x > 0 ? j - 1 : -1, x < W - 1 ? j + 1 : -1, j - W, j + W];
+          for (let q = 0; q < 4; q++) { const n = nb[q]; if (n >= 0 && n < N && m[n] && !cid[n]) { cid[n] = id; stack.push(n); } }
+        }
+        if (list.length < minA || list.length > maxA) { list.forEach((j) => { cid[j] = -1; }); info.push(null); continue; }
+        info.push({ k, list });
       }
-      if (area < minA || area > maxA) continue;
-      out.push({ id: 'h' + out.length, x: +(sx / area / W * 100).toFixed(2), y: +(sy / area / H * 100).toFixed(2), r: +(Math.sqrt(area / Math.PI) / W * 100 * 1.25).toFixed(2), cname: cols[k][0], hex: cols[k][1] });
-      if (out.length >= 150) break;
-    }
-    return { holds: out, ar: img.naturalHeight / img.naturalWidth };
+    });
+    // chalk: a white patch touching a colored hold becomes part of that hold
+    info.forEach((it, id) => {
+      if (!it || it.k !== 7) return;
+      const votes = {};
+      it.list.forEach((j) => { const x = j % W; [j - 1, j + 1, j - W, j + W, j - 2, j + 2, j - 2 * W, j + 2 * W].forEach((n) => { if (n >= 0 && n < N && Math.abs((n % W) - x) <= 2) { const o = cid[n]; if (o > 0 && o !== id && info[o] && info[o].k !== 7) votes[o] = (votes[o] || 0) + 1; } }); });
+      let best = 0, bv = 0; Object.keys(votes).forEach((o) => { if (votes[o] > bv) { bv = votes[o]; best = +o; } });
+      if (best && it.list.length < info[best].list.length * 1.5) {
+        it.list.forEach((j) => { cid[j] = best; }); info[best].list = info[best].list.concat(it.list); info[id] = null;
+        Object.keys(votes).forEach((o) => { o = +o; if (o !== best && info[o] && info[o].k === info[best].k) { info[o].list.forEach((j) => { cid[j] = best; }); info[best].list = info[best].list.concat(info[o].list); info[o] = null; } });
+      }
+    });
+    const out = [];
+    info.forEach((it, id) => {
+      if (!it) return;
+      let x0 = W, y0 = H, x1 = 0, y1 = 0, sx = 0, sy = 0;
+      it.list.forEach((j) => { const x = j % W, y = (j - x) / W; sx += x; sy += y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; });
+      const pad = 3, bw = x1 - x0 + 1 + pad * 2, bh = y1 - y0 + 1 + pad * 2;
+      let m = new Uint8Array(bw * bh);
+      it.list.forEach((j) => { const x = j % W, y = (j - x) / W; m[(y - y0 + pad) * bw + (x - x0 + pad)] = 1; });
+      const mo = (a, grow) => { const o = new Uint8Array(bw * bh); for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { let any = !grow; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; const on = xx >= 0 && yy >= 0 && xx < bw && yy < bh && a[yy * bw + xx]; if (grow && on) any = true; if (!grow && !on) any = false; } o[y * bw + x] = any ? 1 : 0; } return o; };
+      m = mo(mo(mo(mo(m, true), true), false), false);
+      // fill holes: anything not reachable from the border is inside the hold
+      const outside = new Uint8Array(bw * bh), st = [];
+      for (let x = 0; x < bw; x++) { st.push(x, (bh - 1) * bw + x); } for (let y = 0; y < bh; y++) { st.push(y * bw, y * bw + bw - 1); }
+      while (st.length) { const j = st.pop(); if (j < 0 || j >= bw * bh || outside[j] || m[j]) continue; outside[j] = 1; const x = j % bw; if (x > 0) st.push(j - 1); if (x < bw - 1) st.push(j + 1); st.push(j - bw, j + bw); }
+      for (let j = 0; j < bw * bh; j++) if (!outside[j]) m[j] = 1;
+      const pts = this.traceOutline(m, bw, bh);
+      if (pts.length < 3) return;
+      const poly = this.smoothPoly(this.simplify(pts, 1.0)).map(([x, y]) => [+((x + x0 - pad + 0.5) / W * 100).toFixed(2), +((y + y0 - pad + 0.5) / H * 100).toFixed(2)]);
+      const n = it.list.length;
+      out.push({ id: 'h' + out.length, x: +(sx / n / W * 100).toFixed(2), y: +(sy / n / H * 100).toFixed(2), r: +(Math.sqrt(n / Math.PI) / W * 100).toFixed(2), cname: cols[it.k][0], hex: cols[it.k][1], pts: poly });
+    });
+    return { holds: out.slice(0, 250), ar: img.naturalHeight / img.naturalWidth };
   }
+  traceOutline(m, w, h) {
+    let start = -1; for (let i = 0; i < m.length; i++) if (m[i]) { start = i; break; }
+    if (start < 0) return [];
+    const DX = [1, 1, 0, -1, -1, -1, 0, 1], DY = [0, 1, 1, 1, 0, -1, -1, -1];
+    const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && m[y * w + x];
+    let x = start % w, y = (start - x) / w, d = 7; const sx = x, sy = y, pts = [];
+    for (let guard = 0; guard < 20000; guard++) {
+      pts.push([x, y]);
+      let moved = false;
+      for (let i = 0; i < 8; i++) { const nd = (d + 6 + i) % 8; if (on(x + DX[nd], y + DY[nd])) { x += DX[nd]; y += DY[nd]; d = nd; moved = true; break; } }
+      if (!moved || (x === sx && y === sy)) break;
+    }
+    return pts;
+  }
+  simplify(pts, eps) {
+    if (pts.length < 4) return pts;
+    const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+    const st = [[0, pts.length - 1]];
+    while (st.length) {
+      const [a, b] = st.pop(); let best = -1, bd = 0;
+      const [ax, ay] = pts[a], [bx, by] = pts[b], L = Math.hypot(bx - ax, by - ay) || 1;
+      for (let i = a + 1; i < b; i++) { const d = Math.abs((bx - ax) * (ay - pts[i][1]) - (ax - pts[i][0]) * (by - ay)) / L; if (d > bd) { bd = d; best = i; } }
+      if (bd > eps && best > 0) { keep[best] = 1; st.push([a, best], [best, b]); }
+    }
+    return pts.filter((p, i) => keep[i]);
+  }
+  smoothPoly(p) {
+    if (p.length < 4) return p;
+    const o = [];
+    for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); }
+    return o;
+  }
+  insidePoly(pts, x, y) {
+    let inside = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside; }
+    return inside;
+  }
+  circlePts(h, ar) { const o = []; for (let i = 0; i < 16; i++) { const t = i / 16 * Math.PI * 2; o.push([+(h.x + Math.cos(t) * h.r).toFixed(2), +(h.y + Math.sin(t) * h.r / (ar || 0.75)).toFixed(2)]); } return o; }
   autoMap(holds, cname) {
     const pick = holds.filter((x) => x.cname === cname).sort((a, b) => b.y - a.y), map = {};
     pick.forEach((x) => { map[x.id] = 'hand'; });
     if (pick.length) { map[pick[0].id] = 'start'; if (pick.length > 1) map[pick[pick.length - 1].id] = 'finish'; }
     return map;
   }
-  // Markers drawn over a wall photo (or over the plywood drawing when there is no photo).
-  holdItems(holds, map, opts) {
-    const any = Object.keys(map).length > 0, sc = opts.scale || 1;
-    const ring = { hand: '0 0 0 2.5px #FFFFFF, 0 0 6px 2px rgba(0,0,0,0.55)', start: '0 0 0 3px #22C55E, 0 0 6px 2px rgba(0,0,0,0.55)', finish: '0 0 0 3px #EF4444, 0 0 6px 2px rgba(0,0,0,0.55)', foot: '0 0 0 2.5px #F7C72B, 0 0 6px 2px rgba(0,0,0,0.55)' };
+  // Outlines of the selected holds drawn over a wall photo, with everything else dimmed.
+  holdOverlay(holds, map, opts) {
+    const col = { hand: '#FFFFFF', start: '#22C55E', finish: '#EF4444', foot: '#F7C72B' };
     const tag = { start: ['Start', '#15803D'], finish: ['Finish', '#DC2626'], foot: ['Foot', '#A16207'] };
-    return holds.filter((x) => opts.showAll || map[x.id]).map((x) => {
-      const role = map[x.id], size = Math.max(14, Math.min(60, x.r * 7.2 * sc)) + 'px';
-      return { left: x.x + '%', top: x.y + '%', w: size, h: size, rot: '0deg', color: opts.photo ? 'transparent' : x.hex, on: !!role,
-        op: role ? 1 : any ? 0.55 : 0.85, ring: role ? ring[role] : '0 0 0 1.5px rgba(255,255,255,0.85), 0 0 3px 1px rgba(0,0,0,0.5)',
-        hasTag: !!tag[role] && !opts.noTags, tag: tag[role] ? tag[role][0] : '', tagBg: tag[role] ? tag[role][1] : '',
-        off: !opts.editable, cursor: opts.editable ? 'pointer' : 'default', label: (x.cname || 'Marked') + ' hold' + (role ? ', marked ' + role : ''),
-        pick: (e) => { if (e && e.stopPropagation) e.stopPropagation(); if (opts.onPick) opts.onPick(x.id); } };
+    const sel = holds.filter((h) => map[h.id]).map((h) => {
+      const pts = h.pts && h.pts.length > 2 ? h.pts : this.circlePts(h, opts.ar), role = map[h.id];
+      let top = 100; pts.forEach((p) => { if (p[1] < top) top = p[1]; });
+      return { d: 'M' + pts.map((p) => p[0] + ' ' + p[1]).join('L') + 'Z', stroke: col[role], fill: opts.photo ? 'none' : h.hex, sw: opts.thin ? 1.6 : 2.6, ow: opts.thin ? 3.2 : 5,
+        hasTag: !!tag[role] && !opts.noTags, tag: tag[role] ? tag[role][0] : '', tagBg: tag[role] ? tag[role][1] : '', left: Math.min(90, Math.max(10, h.x)) + '%', top: Math.max(4, top) + '%' };
     });
+    return { sel, tags: sel.filter((x) => x.hasTag), dim: !!opts.photo && !opts.noDim && sel.length > 0, maskId: 'ctm-' + (opts.key || 'x') };
   }
-
   // ---------- loading data ----------
   async componentDidMount() {
     this.timer = setInterval(() => this.setState({ now: Date.now() }), 30000);
@@ -308,9 +394,9 @@ class Component extends DCLogic {
         stack: vids.slice(0, 3).map((v, i) => ({ initials: v.initials, color: v.color, ml: i === 0 ? '0' : '-7px' })),
         spray: !!r.spray, feet: r.feet || '', matchLabel: r.matching ? 'Matching allowed' : 'No matching',
         hasPhoto: !!r.photo, noPhoto: !r.photo, hasMap: hs.length > 0, noMap: hs.length === 0,
-        mapPad: r.photo ? (r.ar * 100).toFixed(2) + '%' : '80%', thumbW: r.photo ? Math.round(thumbH / r.ar) + 'px' : '100%',
-        mapHolds: this.holdItems(hs, map, { photo: !!r.photo }), mapSummary: hs.length ? summarize(map) : 'This climb has no holds marked',
-        thumbHolds: this.holdItems(hs, map, { photo: !!r.photo, noTags: true, scale: 0.6 }),
+        mapW: r.photo ? 'min(100%, calc(66vh / ' + r.ar.toFixed(3) + '))' : '100%', mapPad: r.photo ? (r.ar * 100).toFixed(2) + '%' : '80%', thumbW: r.photo ? Math.round(thumbH / r.ar) + 'px' : '100%',
+        mapOv: this.holdOverlay(hs, map, { photo: !!r.photo, ar: r.ar, key: 'd' + r.id }), mapSummary: hs.length ? summarize(map) : 'This climb has no holds marked',
+        thumbOv: this.holdOverlay(hs, map, { photo: !!r.photo, ar: r.ar, noTags: true, noDim: true, thin: true, key: 't' + r.id }),
         open: () => this.setState({ screen: 'route', selectedId: r.id, vidIdx: 0, draft: '', logOpen: false, videoOpen: false, confirmDelete: false })
       };
     };
@@ -620,8 +706,9 @@ class Component extends DCLogic {
       pickColorChips: [['All', null, T.muted]].concat(this.holdColors().map(([n, h]) => [n, h, h])).map(([l, h, dot]) => ({ label: l, dot, on: s.pickColor === h, ...chip(s.pickColor === h), pick: () => this.setState({ pickColor: h }) })),
       pickList, pickEmpty: pickList.length === 0, pickEmptyText: s.pickColor ? 'No live climbs with that hold color.' : 'No climbs posted yet. Yours will be the first!',
       wallPhotoLabel: wpBy ? wpBy + ' · ' + (wr.photo_at ? new Date(wr.photo_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '') : 'No photo yet',
-      hasWallPhoto: !!wallPhoto, noWallPhoto: !wallPhoto, wallPhoto, upPad: wallPhoto ? (up.ar * 100).toFixed(2) + '%' : '60%',
-      upHolds: this.holdItems(up.detected, up.holds, { photo: !!wallPhoto, editable: up.handEdit, showAll: up.handEdit || !up.aiColor, onPick: setHold }),
+      hasWallPhoto: !!wallPhoto, noWallPhoto: !wallPhoto, wallPhoto, upW: wallPhoto ? 'min(100%, calc(62vh / ' + up.ar.toFixed(3) + '))' : '100%', upPad: wallPhoto ? (up.ar * 100).toFixed(2) + '%' : '60%',
+      upOv: this.holdOverlay(up.detected, up.holds, { photo: !!wallPhoto, ar: up.ar, key: 'up' }),
+      tapHint: up.handEdit ? 'Tap a hold to mark it as ' + ({ hand: 'a hand hold', start: 'a start hold', finish: 'the finish', foot: 'a foot' }[up.mode]) + '. Tap again to unmark.' : '',
       scanConfirm: scanState === 'confirm', scanNoPhoto: scanState === 'nophoto', scanning: scanState === 'scanning' || scanState === 'uploading', scanDone: scanState === 'done' && !up.handEdit, handEdit: up.handEdit,
       scanningTitle: scanState === 'uploading' ? 'Uploading wall photo…' : 'Scanning the wall…', scanningSub: scanState === 'uploading' ? 'This can take a few seconds' : 'Finding holds and their colors',
       showHandLink: scanState === 'confirm' && !!wallPhoto,
@@ -640,8 +727,12 @@ class Component extends DCLogic {
       wallTap: (e) => {
         if (!up.handEdit) return;
         const box = e.currentTarget.getBoundingClientRect(), x = (e.clientX - box.left) / box.width * 100, y = (e.clientY - box.top) / box.height * 100;
-        const id = 'm' + Date.now();
-        this.setState((st) => { const u = st.up; return { up: { ...u, detected: u.detected.concat([{ id, x: +x.toFixed(2), y: +y.toFixed(2), r: 2.6, cname: 'Marked', hex: '#FFFFFF' }]), holds: { ...u.holds, [id]: u.mode }, hist: u.hist.concat([u.holds]) } }; });
+        let hit = up.detected.filter((h) => h.pts && h.pts.length > 2 && this.insidePoly(h.pts, x, y)).sort((a, b) => a.r - b.r)[0];
+        if (!hit) { const near = up.detected.map((h) => ({ h, d: Math.hypot(h.x - x, (h.y - y) * up.ar) })).sort((a, b) => a.d - b.d)[0]; if (near && near.d < Math.max(2.5, near.h.r * 1.3)) hit = near.h; }
+        if (hit) return setHold(hit.id);
+        const id = 'm' + Date.now(), nh = { id, x: +x.toFixed(2), y: +y.toFixed(2), r: 2.4, cname: 'Marked', hex: '#FFFFFF' };
+        nh.pts = this.circlePts(nh, up.ar);
+        this.setState((st) => { const u = st.up; return { up: { ...u, detected: u.detected.concat([nh]), holds: { ...u.holds, [id]: u.mode }, hist: u.hist.concat([u.holds]) } }; });
       },
       aiQuestion: up.aiColor ? 'Your route: ' + up.aiColor + ' holds. Look right?' : colorCounts.length ? 'Found ' + up.detected.length + ' holds in ' + colorCounts.length + ' colors. Which color is your route?' : 'No colored holds found. Pick your holds by hand.',
       aiColors: colorCounts.map((x) => ({ label: x.n + ' · ' + x.c, hex: x.h, on: up.aiColor === x.n, ...chip(up.aiColor === x.n), pick: () => setUp({ aiColor: x.n, color: x.h, holds: this.autoMap(up.detected, x.n), hist: [] }) })),
@@ -678,7 +769,7 @@ class Component extends DCLogic {
         this.act('Preparing video…', async () => {
           let climbId = target ? target.id : null;
           if (!target) {
-            const sel = up.detected.filter((h) => up.holds[h.id]).map((h) => ({ x: h.x, y: h.y, r: h.r, hex: h.hex, role: up.holds[h.id] }));
+            const sel = up.detected.filter((h) => up.holds[h.id]).map((h) => ({ x: h.x, y: h.y, r: h.r, hex: h.hex, role: up.holds[h.id], pts: h.pts }));
             const photoPath = sel.length ? (up.photoPath || wr.photo_path || null) : null;
             const row = this.check(await this.sb.from('climbs').insert({ name: up.name.trim().slice(0, 40), wall: up.wall, color: up.color, gym_grade: up.gym, spray: up.spray, feet: up.spray ? up.feet : null, matching: up.matching,
               hold_map: { ar: up.ar, holds: sel }, wall_photo_path: photoPath, created_by: s.meId }).select().single());
