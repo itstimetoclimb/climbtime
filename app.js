@@ -63,6 +63,44 @@ class Component extends DCLogic {
   videoLength(file) {
     return new Promise((res) => { const v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => { res(isFinite(v.duration) ? v.duration : null); URL.revokeObjectURL(v.src); }; v.onerror = () => res(null); v.src = URL.createObjectURL(file); });
   }
+  // Re-records a video at 720p on the phone so it fits the 50 MB upload limit (sound is not kept).
+  async compressVideo(file) {
+    const MB = 1024 * 1024;
+    if (file.size <= 10 * MB) return { blob: file, ext: (file.name.split('.').pop() || 'mp4').toLowerCase() };
+    const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    const can = window.MediaRecorder && HTMLCanvasElement.prototype.captureStream;
+    const mime = can && types.find((t) => MediaRecorder.isTypeSupported(t));
+    if (!mime) { if (file.size > 50 * MB) throw new Error('This phone can\u2019t shrink videos. Trim it under 50 MB in Photos first.'); return { blob: file, ext: 'mp4' }; }
+    const url = URL.createObjectURL(file), v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+    document.body.appendChild(v);
+    try {
+      v.src = url;
+      await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = () => rej(new Error('Couldn\u2019t read that video.')); });
+      const k = Math.min(1, 720 / Math.max(1, Math.min(v.videoWidth, v.videoHeight)));
+      const W = Math.max(2, Math.round(v.videoWidth * k / 2) * 2), Hh = Math.max(2, Math.round(v.videoHeight * k / 2) * 2);
+      const c = document.createElement('canvas'); c.width = W; c.height = Hh; const ctx = c.getContext('2d');
+      const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 2500000 });
+      const chunks = []; rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      const stopped = new Promise((res) => { rec.onstop = res; });
+      const ended = new Promise((res) => { v.onended = res; });
+      let raf, lastPct = -1;
+      const draw = () => {
+        ctx.drawImage(v, 0, 0, W, Hh);
+        const pct = Math.floor((v.currentTime / (v.duration || 1)) * 100);
+        if (pct !== lastPct && pct % 5 === 0) { lastPct = pct; this.setState({ busy: 'Shrinking video… ' + pct + '% · keep the app open' }); }
+        if (!v.ended) raf = requestAnimationFrame(draw);
+      };
+      ctx.drawImage(v, 0, 0, W, Hh); rec.start(1000);
+      await v.play(); draw(); await ended;
+      cancelAnimationFrame(raf); ctx.drawImage(v, 0, 0, W, Hh); rec.stop(); await stopped;
+      const out = new Blob(chunks, { type: mime.split(';')[0] });
+      const best = out.size && out.size < file.size ? out : file;
+      if (best.size > 50 * MB) throw new Error('Even shrunk, this video is over 50 MB. Trim it to just the climb and try again.');
+      return { blob: best, ext: best === file ? (file.name.split('.').pop() || 'mp4').toLowerCase() : (mime.indexOf('mp4') >= 0 ? 'mp4' : 'webm') };
+    } finally { v.pause(); v.remove(); URL.revokeObjectURL(url); }
+  }
   async putFile(folder, blob, ext) {
     const path = folder + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + ext;
     this.check(await this.sb.storage.from('media').upload(path, blob, { contentType: blob.type || undefined, upsert: false }));
@@ -403,11 +441,12 @@ class Component extends DCLogic {
         ? db.videos.slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).filter((x) => routeById[x.climb_id]).map((x) => { const r = routeById[x.climb_id]; return { title: r.name, sub: 'Beta by ' + (x.user_id === s.meId ? 'you' : who(x.user_id).by) + ' · ' + this.ago(Date.parse(x.created_at)), color: r.color, send: () => sendShare({ kind: 'beta', video_id: x.id, climb_id: x.climb_id }) }; })
         : [];
     const chatFile = (kind) => (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
-      if (kind === 'video' && f.size > 50 * 1024 * 1024) return this.say('Videos must be under 50 MB. Trim it in Photos first.');
+      if (kind === 'video' && f.size > 1024 * 1024 * 1024) return this.say('That video is over 1 GB. Trim it to just the climb first.');
       this.setState({ attachMode: null });
-      this.act(kind === 'photo' ? 'Sending photo…' : 'Sending video…', async () => {
-        const blob = kind === 'photo' ? await this.shrink(f, 1600) : f;
-        const path = await this.putFile(s.meId + '/chat', blob, kind === 'photo' ? 'jpg' : (f.name.split('.').pop() || 'mp4').toLowerCase());
+      this.act(kind === 'photo' ? 'Sending photo…' : 'Preparing video…', async () => {
+        const cv = kind === 'photo' ? { blob: await this.shrink(f, 1600), ext: 'jpg' } : await this.compressVideo(f);
+        if (kind === 'video') this.setState({ busy: 'Sending video…' });
+        const path = await this.putFile(s.meId + '/chat', cv.blob, cv.ext);
         this.check(await this.sb.from('messages').insert({ community: 'Las Rocas', user_id: s.meId, kind, media_path: path, body: s.chatDraft.trim().slice(0, 1000) }));
         this.setState({ chatDraft: '' });
       }); };
@@ -561,15 +600,16 @@ class Component extends DCLogic {
       logWeightText: d.mine ? 'You posted this climb first, so your grade counts as 2 votes.' : 'Your grade counts as 1 vote. Only the first person to post a climb gets 2.',
       logAttLabel: this.att(ld.attempts),
       logAttMinus: () => setLd({ attempts: Math.max(1, ld.attempts - 1) }), logAttPlus: () => setLd({ attempts: Math.min(30, ld.attempts + 1) }),
-      onLogVideo: (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 50 * 1024 * 1024) return this.say('Videos must be under 50 MB. Trim it in Photos first.'); setLd({ file: f, fileLabel: f.name }); },
+      onLogVideo: (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 1024 * 1024 * 1024) return this.say('That video is over 1 GB. Trim it to just the climb first.'); setLd({ file: f, fileLabel: f.name }); },
       clearLogVideo: () => setLd({ file: null, fileLabel: '' }), hasLogVideo: !!ld.file,
       logVidTitle: ld.file ? 'Video ready to upload' : 'Add a video (optional)', logVidSub: ld.file ? ld.fileLabel : 'It joins the other beta videos for this climb',
       logVidBd: ld.file ? '#34D399' : T.line2, logVidIcon: ld.file ? '#34D399' : '#C98E4E',
       logSaveLabel: busy ? s.busy : raw.myLog ? 'Update log' : 'Log send',
-      saveLog: () => this.act(ld.file ? 'Uploading video…' : 'Saving…', async () => {
+      saveLog: () => this.act(ld.file ? 'Preparing video…' : 'Saving…', async () => {
         if (ld.file) {
-          const len = await this.videoLength(ld.file);
-          const path = await this.putFile(s.meId + '/videos', ld.file, (ld.file.name.split('.').pop() || 'mp4').toLowerCase());
+          const len = await this.videoLength(ld.file), cv = await this.compressVideo(ld.file);
+          this.setState({ busy: 'Uploading video…' });
+          const path = await this.putFile(s.meId + '/videos', cv.blob, cv.ext);
           this.check(await this.sb.from('videos').insert({ climb_id: raw.id, user_id: s.meId, path, duration: len }));
         }
         this.check(await this.sb.from('logs').upsert({ climb_id: raw.id, user_id: s.meId, grade: ld.grade, attempts: ld.attempts }));
@@ -620,9 +660,9 @@ class Component extends DCLogic {
       newClimb: () => setUp({ step: 'form', target: null, ...resetScan }), backToPick: () => setUp({ step: 'pick' }),
       hasTarget: !!target, noTarget: !target, tg: target || {}, formTitle: target ? 'Add your video' : 'New climb',
       dupFound: !!dup, dupName: dup ? dup.name : '', useDup: () => dup && setUp({ target: dup.id }),
-      onUpVideo: (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 50 * 1024 * 1024) return this.say('Videos must be under 50 MB. Trim it in Photos first.'); setUp({ file: f, fileLabel: f.name }); },
+      onUpVideo: (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 1024 * 1024 * 1024) return this.say('That video is over 1 GB. Trim it to just the climb first.'); setUp({ file: f, fileLabel: f.name }); },
       clearUpVideo: () => setUp({ file: null, fileLabel: '' }), hasUpVideo: !!up.file,
-      vidTitle: up.file ? 'Video ready to upload' : 'Add your beta video', vidSub: up.file ? up.fileLabel : 'Show the moves so others can learn them. Under 50 MB.',
+      vidTitle: up.file ? 'Video ready to upload' : 'Add your beta video', vidSub: up.file ? up.fileLabel : 'Show the moves. Big videos are shrunk before uploading.',
       vidBd: up.file ? '#34D399' : T.line2, vidIcon: up.file ? '#34D399' : '#C98E4E',
       upName: up.name, onUpName: (e) => setUp({ name: e.target.value }),
       wallChips: ['Kilter Wall', 'Kiddy Wall', 'Cooked', 'Wannabe Overhang', 'Slab of Doom', 'Slab of Despair'].map((w) => ({ label: w, on: up.wall === w, ...chip(up.wall === w), pick: () => setUp({ wall: w, ...resetScan }) })),
@@ -635,7 +675,7 @@ class Component extends DCLogic {
       postRoute: () => {
         if (!up.file || busy) return;
         if (!target && !up.name.trim()) return this.say('Give your climb a name first.');
-        this.act('Uploading video…', async () => {
+        this.act('Preparing video…', async () => {
           let climbId = target ? target.id : null;
           if (!target) {
             const sel = up.detected.filter((h) => up.holds[h.id]).map((h) => ({ x: h.x, y: h.y, r: h.r, hex: h.hex, role: up.holds[h.id] }));
@@ -644,8 +684,9 @@ class Component extends DCLogic {
               hold_map: { ar: up.ar, holds: sel }, wall_photo_path: photoPath, created_by: s.meId }).select().single());
             climbId = row.id;
           }
-          const len = await this.videoLength(up.file);
-          const path = await this.putFile(s.meId + '/videos', up.file, (up.file.name.split('.').pop() || 'mp4').toLowerCase());
+          const len = await this.videoLength(up.file), cv = await this.compressVideo(up.file);
+          this.setState({ busy: 'Uploading video…' });
+          const path = await this.putFile(s.meId + '/videos', cv.blob, cv.ext);
           this.check(await this.sb.from('videos').insert({ climb_id: climbId, user_id: s.meId, path, duration: len }));
           if (up.sug != null) this.check(await this.sb.from('logs').upsert({ climb_id: climbId, user_id: s.meId, grade: up.sug, attempts: up.attempts }));
           this.setState({ screen: 'route', selectedId: climbId, vidIdx: 0, up: this.blankUp() });
