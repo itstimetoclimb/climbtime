@@ -126,7 +126,7 @@ class Component extends DCLogic {
     for (let i = 0; i < N; i += 3) if (hh[i] >= 15 && hh[i] < 50 && ss[i] > 0.12 && ss[i] < 0.65 && vv[i] > 0.4) { wh.push(hh[i]); ws.push(ss[i]); }
     const med = (a, d) => { if (!a.length) return d; a.sort((x, y) => x - y); return a[a.length >> 1]; };
     const woodH = med(wh, 33), woodS = med(ws, 0.3);
-    const lab = new Int8Array(N).fill(-1);
+    const lab = new Int8Array(N).fill(-1), soft = new Uint8Array(N);
     for (let i = 0; i < N; i++) {
       const h = hh[i], s = ss[i], v = vv[i];
       if (v < 0.3 && (s < 0.45 || v < 0.14)) { lab[i] = 8; continue; }
@@ -143,11 +143,26 @@ class Component extends DCLogic {
       else if (h >= 295 && h < 345 && s > 0.3) k = 6;
       lab[i] = k;
     }
+    const neutral = new Uint8Array(N);
+    for (let i = 0; i < N; i++) {
+      if (lab[i] >= 0 && lab[i] !== 7) continue;
+      const h = hh[i], s = ss[i], v = vv[i];
+      if (Math.abs(h - woodH) < 14 && s >= 0.2 && v > 0.35) continue;
+      if ((s < 0.2 && v > 0.4) || (h >= 180 && h < 245 && s < 0.45 && v > 0.28)) neutral[i] = 1;
+    }
+    { const seen = new Uint8Array(N), st2 = [];
+      for (let i = 0; i < N; i++) {
+        if (!neutral[i] || seen[i]) continue;
+        const list = []; st2.length = 0; st2.push(i); seen[i] = 1;
+        while (st2.length) { const j = st2.pop(), x = j % W; list.push(j); [x > 0 ? j - 1 : -1, x < W - 1 ? j + 1 : -1, j - W, j + W].forEach((n) => { if (n >= 0 && n < N && neutral[n] && !seen[n]) { seen[n] = 1; st2.push(n); } }); }
+        if (list.length < N * 0.012) list.forEach((j) => { soft[j] = 1; });
+      } }
     const morph = (m, grow) => { const o = new Uint8Array(N); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let any = !grow; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; const on = xx >= 0 && yy >= 0 && xx < W && yy < H && m[yy * W + xx]; if (grow && on) any = true; if (!grow && !on) any = false; } o[y * W + x] = any ? 1 : 0; } return o; };
     const cid = new Int32Array(N), info = [null], stack = [];
     const minA = 25, maxA = N * 0.05;
-    [0, 1, 2, 3, 4, 5, 6, 8, 7].forEach((k) => {
-      let m = new Uint8Array(N); for (let i = 0; i < N; i++) m[i] = lab[i] === k ? 1 : 0;
+    [[0, 1], [2], [3], [4], [5], [6], [8], [7]].forEach((ks) => {
+      const k = ks[0];
+      let m = new Uint8Array(N); for (let i = 0; i < N; i++) m[i] = ks.indexOf(lab[i]) >= 0 ? 1 : 0;
       m = morph(morph(m, true), false);
       if (k >= 7) m = morph(morph(m, false), true);
       for (let i = 0; i < N; i++) {
@@ -158,8 +173,9 @@ class Component extends DCLogic {
           const nb = [x > 0 ? j - 1 : -1, x < W - 1 ? j + 1 : -1, j - W, j + W];
           for (let q = 0; q < 4; q++) { const n = nb[q]; if (n >= 0 && n < N && m[n] && !cid[n]) { cid[n] = id; stack.push(n); } }
         }
-        if (list.length < minA || list.length > maxA) { list.forEach((j) => { cid[j] = -1; }); info.push(null); continue; }
-        info.push({ k, list });
+        if (list.length < minA || list.length > maxA) { list.forEach((j) => { cid[j] = list.length > maxA ? -1 : 0; }); info.push(null); continue; }
+        let kk = k; if (ks.length > 1) { let o = 0; list.forEach((j) => { if (lab[j] === 1) o++; }); if (o > list.length * 0.6) kk = 1; }
+        info.push({ k: kk, list });
       }
     });
     // chalk: a white patch touching a colored hold becomes part of that hold
@@ -173,6 +189,14 @@ class Component extends DCLogic {
         Object.keys(votes).forEach((o) => { o = +o; if (o !== best && info[o] && info[o].k === info[best].k) { info[o].list.forEach((j) => { cid[j] = best; }); info[best].list = info[best].list.concat(info[o].list); info[o] = null; } });
       }
     });
+    // grow each hold a few pixels into touching chalk / grey so chalked parts stay inside its outline
+    info.forEach((it, id) => { if (it && it.k === 7 && it.list.length < 120) { const near = {}; it.list.forEach((j) => { [j - 3, j + 3, j - 3 * W, j + 3 * W].forEach((n) => { const o = n >= 0 && n < N ? cid[n] : 0; if (o > 0 && o !== id && info[o] && info[o].k !== 7) near[o] = 1; }); }); if (Object.keys(near).length) { it.list.forEach((j) => { cid[j] = 0; }); info[id] = null; } } });
+    for (let pass = 0; pass < 9; pass++) {
+      const add = [];
+      info.forEach((it, id) => { if (!it || it.k === 7) return; it.list.forEach((j) => { const x = j % W; [x > 0 ? j - 1 : -1, x < W - 1 ? j + 1 : -1, j - W, j + W].forEach((n) => { if (n >= 0 && n < N && !cid[n] && soft[n]) { cid[n] = id; add.push([id, n]); } }); }); });
+      if (!add.length) break;
+      add.forEach(([id, n]) => { info[id].list.push(n); });
+    }
     const out = [];
     info.forEach((it, id) => {
       if (!it) return;
@@ -247,7 +271,7 @@ class Component extends DCLogic {
     const sel = holds.filter((h) => map[h.id]).map((h) => {
       const pts = h.pts && h.pts.length > 2 ? h.pts : this.circlePts(h, opts.ar), role = map[h.id];
       let top = 100; pts.forEach((p) => { if (p[1] < top) top = p[1]; });
-      return { d: 'M' + pts.map((p) => p[0] + ' ' + p[1]).join('L') + 'Z', stroke: col[role], fill: opts.photo ? 'none' : h.hex, sw: opts.thin ? 1.6 : 2.6, ow: opts.thin ? 3.2 : 5,
+      return { d: 'M' + pts.map((p) => p[0] + ' ' + p[1]).join('L') + 'Z', stroke: col[role], fill: opts.photo ? 'none' : h.hex, sw: opts.thin ? 1.1 : 1.7, ow: opts.thin ? 2 : 3,
         hasTag: !!tag[role] && !opts.noTags, tag: tag[role] ? tag[role][0] : '', tagBg: tag[role] ? tag[role][1] : '', left: Math.min(90, Math.max(10, h.x)) + '%', top: Math.max(4, top) + '%' };
     });
     return { sel, tags: sel.filter((x) => x.hasTag), dim: !!opts.photo && !opts.noDim && sel.length > 0, maskId: 'ctm-' + (opts.key || 'x') };
@@ -474,7 +498,9 @@ class Component extends DCLogic {
     const wallPhoto = up.localPhoto || this.url(wr.photo_path);
     const wpBy = wr.photo_by ? (wr.photo_by === s.meId ? 'Your photo' : 'Photo by ' + ((prof[wr.photo_by] || {}).display_name || 'someone')) : '';
     const scanState = !wallPhoto && up.scan !== 'scanning' && up.scan !== 'uploading' ? 'nophoto' : up.scan;
-    const setHold = (id) => this.setState((st) => { const u = st.up, m = { ...u.holds }; if (m[id] === u.mode) delete m[id]; else m[id] = u.mode; return { up: { ...u, holds: m, hist: u.hist.concat([u.holds]) } }; });
+    const setHold = (id) => this.setState((st) => { const u = st.up, m = { ...u.holds }, order = ['hand', 'start', 'finish', 'foot'];
+      if (!m[id]) m[id] = u.mode; else { const i = order.indexOf(m[id]); if (i < order.length - 1) m[id] = order[i + 1]; else delete m[id]; }
+      return { up: { ...u, holds: m, hist: u.hist.concat([u.holds]) } }; });
     const colorCounts = this.holdColors().map(([n, h]) => ({ n, h, c: up.detected.filter((x) => x.cname === n).length })).filter((x) => x.c > 0);
     const myLogged = routes.filter((r) => r.myLog);
     const resetScan = { scan: 'confirm', aiColor: null, holds: {}, hist: [], handEdit: false, detected: [], localPhoto: null };
@@ -708,7 +734,7 @@ class Component extends DCLogic {
       wallPhotoLabel: wpBy ? wpBy + ' · ' + (wr.photo_at ? new Date(wr.photo_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '') : 'No photo yet',
       hasWallPhoto: !!wallPhoto, noWallPhoto: !wallPhoto, wallPhoto, upW: wallPhoto ? 'min(100%, calc(62vh / ' + up.ar.toFixed(3) + '))' : '100%', upPad: wallPhoto ? (up.ar * 100).toFixed(2) + '%' : '60%',
       upOv: this.holdOverlay(up.detected, up.holds, { photo: !!wallPhoto, ar: up.ar, key: 'up' }),
-      tapHint: up.handEdit ? 'Tap a hold to mark it as ' + ({ hand: 'a hand hold', start: 'a start hold', finish: 'the finish', foot: 'a foot' }[up.mode]) + '. Tap again to unmark.' : '',
+      tapHint: up.handEdit ? 'Tap a hold to add it. Tap it again to switch: Hand → Start → Finish → Foot → off.' : '',
       scanConfirm: scanState === 'confirm', scanNoPhoto: scanState === 'nophoto', scanning: scanState === 'scanning' || scanState === 'uploading', scanDone: scanState === 'done' && !up.handEdit, handEdit: up.handEdit,
       scanningTitle: scanState === 'uploading' ? 'Uploading wall photo…' : 'Scanning the wall…', scanningSub: scanState === 'uploading' ? 'This can take a few seconds' : 'Finding holds and their colors',
       showHandLink: scanState === 'confirm' && !!wallPhoto,
