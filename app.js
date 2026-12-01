@@ -28,7 +28,7 @@ class Component extends DCLogic {
     if (this.state.meId) await this.refresh();
   }
   check(res) { if (res && res.error) throw new Error(res.error.message); return res ? res.data : null; }
-  blankUp() { return { step: 'pick', target: null, name: '', wall: 'Kilter Wall', color: '#E63B2E', gym: 3, sug: null, attempts: 1, file: null, fileLabel: '', fileDur: null, scan: 'confirm', detected: [], ar: 0.75, aiColor: null, holds: {}, hist: [], handEdit: false, mode: 'hand', spray: false, feet: 'Feet follow hands', matching: true, photoPath: null, localPhoto: null }; }
+  blankUp() { return { step: 'pick', target: null, name: '', wall: 'Kilter Wall', color: '#E63B2E', gym: 3, sug: null, attempts: 1, file: null, fileLabel: '', fileDur: null, scan: 'confirm', detected: [], ar: 0.75, aiColor: null, holds: {}, hist: [], handEdit: false, mode: 'hand', spray: false, feet: 'Feet follow hands', matching: true, photoPath: null, localPhoto: null, editId: null }; }
   grades() { return ['V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9+']; }
   holdColors() { return [['Red', '#E63B2E'], ['Orange', '#F28C28'], ['Yellow', '#F7C72B'], ['Green', '#1FA34A'], ['Blue', '#2F80ED'], ['Purple', '#7B4FC9'], ['Pink', '#F06BA8'], ['White', '#F4F1EA'], ['Black', '#222831']]; }
   hoursFor(dow) { return dow === 0 || dow === 6 ? [600, 1320] : [420, 1380]; }
@@ -47,6 +47,15 @@ class Component extends DCLogic {
   }
 
   // ---------- images, video and hold detection ----------
+  arOf(url, fallback) {
+    if (!url) return fallback;
+    this.arCache = this.arCache || {};
+    const c = this.arCache[url];
+    if (typeof c === 'number') return c;
+    if (!c) { this.arCache[url] = 'loading'; const im = new Image(); im.onload = () => { if (im.naturalWidth) { this.arCache[url] = im.naturalHeight / im.naturalWidth; this.setState({ arTick: (this.state.arTick || 0) + 1 }); } }; im.onerror = () => { this.arCache[url] = fallback; }; im.src = url; }
+    return fallback;
+  }
+  vidUrl(f) { try { return f ? URL.createObjectURL(f) + '#t=0.1' : ''; } catch (e) { return ''; } }
   loadImage(src) {
     return new Promise((resolve, reject) => { const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => resolve(img); img.onerror = () => reject(new Error('Couldn’t open that photo.')); img.src = src; });
   }
@@ -386,7 +395,7 @@ class Component extends DCLogic {
       }));
       const lg = db.logs.filter((l) => l.climb_id === c.id), mine = lg.find((l) => l.user_id === s.meId), votes = db.takedown_votes.filter((v) => v.climb_id === c.id);
       return { id: c.id, name: c.name, wall: c.wall, color: c.color, gym: c.gym_grade, status: c.status, spray: c.spray, feet: c.feet, matching: c.matching,
-        holds: hm.holds || [], ar: hm.ar || 0.75, photo: this.url(c.wall_photo_path), createdBy: c.created_by, owner: c.created_by === s.meId, t: Date.parse(c.created_at),
+        holds: hm.holds || [], ar: this.arOf(this.url(c.wall_photo_path), hm.ar || 0.75), photo: this.url(c.wall_photo_path), photoPath: c.wall_photo_path, createdBy: c.created_by, owner: c.created_by === s.meId, t: Date.parse(c.created_at),
         logs: lg.filter((l) => l.user_id !== s.meId).map((l) => ({ ...who(l.user_id), userId: l.user_id, grade: l.grade, attempts: l.attempts, t: Date.parse(l.created_at) })),
         myLog: mine ? { grade: mine.grade, attempts: mine.attempts, t: Date.parse(mine.created_at) } : null,
         down: votes.length, iDown: votes.some((v) => v.user_id === s.meId), videos };
@@ -407,7 +416,7 @@ class Component extends DCLogic {
       const hs = r.holds.map((h, i) => ({ ...h, id: 'k' + i }));
       const thumbH = 190;
       return {
-        ...r, vids, gymLabel: G[r.gym], sugLabel: sugIdx == null ? '—' : G[sugIdx],
+        ...r, vids, gymLabel: r.gym == null ? 'Spray' : G[r.gym], badge: r.spray ? 'Spray' + (sugIdx != null ? ' · ' + G[sugIdx] : '') : G[r.gym], badgeBg: r.spray ? '#E6CCAA' : T.text, badgeFg: r.spray ? '#0E1A2F' : T.bg, gymSub: r.gym == null ? 'Custom climb, no tag' : 'Set by the gym', sugLabel: sugIdx == null ? '—' : G[sugIdx],
         sends: logs.length, sendsLabel: logs.length === 1 ? '1 send' : logs.length + ' sends',
         recentLogs: logs.slice(0, 5).map((l) => { const vi = vids.findIndex((x) => (l.mine ? x.mine : x.userId === l.userId)); return { name: l.mine ? 'You' : l.by, initials: l.initials, color: l.color, uploader: l.uploader, attLabel: this.att(l.attempts), gradeLabel: G[l.grade], agoLabel: this.ago(l.t),
           hasVid: vi >= 0, vidLabel: 'Watch ' + (l.mine ? 'your' : l.by + '’s') + ' beta video', openVid: () => this.setState({ vidIdx: vi, videoOpen: true, draft: '' }) }; }),
@@ -459,7 +468,7 @@ class Component extends DCLogic {
     // ----- walls, sorting -----
     const all = routes.map(view).sort((a, b) => b.updated - a.updated);
     let routeList = all.filter((r) => (s.wallTab === 'Gym' || r.wall === s.wallTab) && (s.routeFilter === 'all' || r.status === s.routeFilter));
-    if (s.routeSort === 'grade') routeList = routeList.slice().sort((a, b) => (s.gradeDir === 'desc' ? b.gym - a.gym : a.gym - b.gym) || b.updated - a.updated);
+    if (s.routeSort === 'grade') routeList = routeList.slice().sort((a, b) => (s.gradeDir === 'desc' ? (b.gym ?? -1) - (a.gym ?? -1) : (a.gym ?? 99) - (b.gym ?? 99)) || b.updated - a.updated);
     if (s.routeSort === 'sent') routeList = routeList.slice().sort((a, b) => b.sends - a.sends || b.updated - a.updated);
     const wallInfo = { 'Kilter Wall': ['#E63B2E', '#2F80ED', '#F7C72B'], 'Kiddy Wall': ['#F06BA8', '#1FA34A', '#F7C72B'], 'Cooked': ['#E63B2E', '#222831', '#F4F1EA'],
       'Wannabe Overhang': ['#7B4FC9', '#2F80ED', '#F4F1EA'], 'Slab of Doom': ['#1FA34A', '#E63B2E', '#222831'], 'Slab of Despair': ['#2F80ED', '#F06BA8', '#F4F1EA'] };
@@ -491,19 +500,21 @@ class Component extends DCLogic {
     const swatch = (on, hex, name, pick) => ({ hex, name, on, ring: T.bg, outer: on ? T.text : 'transparent', pick });
     const live = all.filter((r) => r.status === 'live');
     const pickList = live.filter((r) => !s.pickColor || r.color === s.pickColor).map((r) => ({ ...r, addTo: () => setUp({ step: 'form', target: r.id, file: null, fileLabel: '' }) }));
-    const target = up.target ? all.find((r) => r.id === up.target) : null;
+    const editing = !!up.editId;
+    const target = !editing && up.target ? all.find((r) => r.id === up.target) : null;
     const q = up.name.trim().toLowerCase();
-    const dup = !target && q.length >= 3 ? live.find((r) => r.name.toLowerCase().includes(q) || q.includes(r.name.toLowerCase())) : null;
+    const dup = !target && !editing && q.length >= 3 ? live.find((r) => r.name.toLowerCase().includes(q) || q.includes(r.name.toLowerCase())) : null;
     const wr = wallRow[up.wall] || {};
     const wallPhoto = up.localPhoto || this.url(wr.photo_path);
     const wpBy = wr.photo_by ? (wr.photo_by === s.meId ? 'Your photo' : 'Photo by ' + ((prof[wr.photo_by] || {}).display_name || 'someone')) : '';
+    const upAr = up.scan === 'done' && up.detected.length ? up.ar : this.arOf(wallPhoto, up.ar);
     const scanState = !wallPhoto && up.scan !== 'scanning' && up.scan !== 'uploading' ? 'nophoto' : up.scan;
     const setHold = (id) => this.setState((st) => { const u = st.up, m = { ...u.holds }, order = ['hand', 'start', 'finish', 'foot'];
       if (!m[id]) m[id] = u.mode; else { const i = order.indexOf(m[id]); if (i < order.length - 1) m[id] = order[i + 1]; else delete m[id]; }
       return { up: { ...u, holds: m, hist: u.hist.concat([u.holds]) } }; });
     const colorCounts = this.holdColors().map(([n, h]) => ({ n, h, c: up.detected.filter((x) => x.cname === n).length })).filter((x) => x.c > 0);
     const myLogged = routes.filter((r) => r.myLog);
-    const resetScan = { scan: 'confirm', aiColor: null, holds: {}, hist: [], handEdit: false, detected: [], localPhoto: null };
+    const resetScan = { scan: 'confirm', aiColor: null, holds: {}, hist: [], handEdit: false, detected: [], localPhoto: null, photoPath: null };
     const busy = !!s.busy;
 
     // ----- community chat -----
@@ -706,14 +717,14 @@ class Component extends DCLogic {
       postComment: (e) => { e.preventDefault(); const t = s.draft.trim(); if (!t || !cur.id) return; this.act('', async () => { this.check(await this.sb.from('comments').insert({ video_id: cur.id, user_id: s.meId, body: t.slice(0, 500) })); this.setState({ draft: '' }); }); },
 
       logOpen: s.logOpen && s.screen === 'route',
-      openLog: () => this.setState({ logOpen: true, logDraft: raw.myLog ? { grade: raw.myLog.grade, attempts: raw.myLog.attempts, file: null, fileLabel: '' } : { grade: raw.gym, attempts: 1, file: null, fileLabel: '' } }),
+      openLog: () => this.setState({ logOpen: true, logDraft: raw.myLog ? { grade: raw.myLog.grade, attempts: raw.myLog.attempts, file: null, fileLabel: '' } : { grade: raw.gym ?? 4, attempts: 1, file: null, fileLabel: '' } }),
       closeLog: () => this.setState({ logOpen: false }),
       logGradeChips: G.map((g, i) => ({ label: g, on: ld.grade === i, ...chip(ld.grade === i), pick: () => setLd({ grade: i }) })),
       logWeightText: d.mine ? 'You posted this climb first, so your grade counts as 2 votes.' : 'Your grade counts as 1 vote. Only the first person to post a climb gets 2.',
       logAttLabel: this.att(ld.attempts),
       logAttMinus: () => setLd({ attempts: Math.max(1, ld.attempts - 1) }), logAttPlus: () => setLd({ attempts: Math.min(30, ld.attempts + 1) }),
-      onLogVideo: (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 1024 * 1024 * 1024) return this.say('That video is over 1 GB. Trim it to just the climb first.'); setLd({ file: f, fileLabel: f.name }); },
-      clearLogVideo: () => setLd({ file: null, fileLabel: '' }), hasLogVideo: !!ld.file,
+      onLogVideo: (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 1024 * 1024 * 1024) return this.say('That video is over 1 GB. Trim it to just the climb first.'); setLd({ file: f, fileLabel: f.name, fileUrl: this.vidUrl(f) }); },
+      clearLogVideo: () => setLd({ file: null, fileLabel: '', fileUrl: '' }), logVidUrl: ld.file ? ld.fileUrl || '' : '', hasLogVideo: !!ld.file,
       logVidTitle: ld.file ? 'Video ready to upload' : 'Add a video (optional)', logVidSub: ld.file ? ld.fileLabel : 'It joins the other beta videos for this climb',
       logVidBd: ld.file ? '#34D399' : T.line2, logVidIcon: ld.file ? '#34D399' : '#C98E4E',
       logSaveLabel: busy ? s.busy : raw.myLog ? 'Update log' : 'Log send',
@@ -731,14 +742,15 @@ class Component extends DCLogic {
 
       pickColorChips: [['All', null, T.muted]].concat(this.holdColors().map(([n, h]) => [n, h, h])).map(([l, h, dot]) => ({ label: l, dot, on: s.pickColor === h, ...chip(s.pickColor === h), pick: () => this.setState({ pickColor: h }) })),
       pickList, pickEmpty: pickList.length === 0, pickEmptyText: s.pickColor ? 'No live climbs with that hold color.' : 'No climbs posted yet. Yours will be the first!',
-      wallPhotoLabel: wpBy ? wpBy + ' · ' + (wr.photo_at ? new Date(wr.photo_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '') : 'No photo yet',
-      hasWallPhoto: !!wallPhoto, noWallPhoto: !wallPhoto, wallPhoto, upW: wallPhoto ? 'min(100%, calc(62vh / ' + up.ar.toFixed(3) + '))' : '100%', upPad: wallPhoto ? (up.ar * 100).toFixed(2) + '%' : '60%',
+      wallPhotoLabel: editing && up.localPhoto ? 'This climb’s photo' : wpBy ? wpBy + ' · ' + (wr.photo_at ? new Date(wr.photo_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '') : 'No photo yet',
+      hasWallPhoto: !!wallPhoto, noWallPhoto: !wallPhoto, wallPhoto, upW: wallPhoto ? 'min(100%, calc(62vh / ' + upAr.toFixed(3) + '))' : '100%', upPad: wallPhoto ? (upAr * 100).toFixed(2) + '%' : '60%',
       upOv: this.holdOverlay(up.detected, up.holds, { photo: !!wallPhoto, ar: up.ar, key: 'up' }),
       tapHint: up.handEdit ? 'Tap a hold to add it. Tap it again to switch: Hand → Start → Finish → Foot → off.' : '',
       scanConfirm: scanState === 'confirm', scanNoPhoto: scanState === 'nophoto', scanning: scanState === 'scanning' || scanState === 'uploading', scanDone: scanState === 'done' && !up.handEdit, handEdit: up.handEdit,
       scanningTitle: scanState === 'uploading' ? 'Uploading wall photo…' : 'Scanning the wall…', scanningSub: scanState === 'uploading' ? 'This can take a few seconds' : 'Finding holds and their colors',
       showHandLink: scanState === 'confirm' && !!wallPhoto,
       confirmWall: () => this.scanFrom(wallPhoto),
+      rescanEdit: () => this.ask('Rescan this photo?', 'Your marked holds will be cleared so you can pick them again from the scan.', 'Rescan', () => this.scanFrom(wallPhoto)),
       onWallPhoto: (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
         this.setState((st) => ({ up: { ...st.up, ...resetScan, scan: 'uploading' } }));
         (async () => {
@@ -769,16 +781,16 @@ class Component extends DCLogic {
       clearHolds: () => setUp({ holds: {}, hist: up.hist.concat([up.holds]) }),
       modeLabel: { hand: 'Hand', start: 'Start', finish: 'Finish', foot: 'Foot' }[up.mode],
       modeChips: [['hand', 'Hand', '#FFFFFF'], ['start', 'Start', '#22C55E'], ['finish', 'Finish', '#EF4444'], ['foot', 'Foot', '#F7C72B']].map(([k, l, dot]) => ({ label: l, dot, on: up.mode === k, ...chip(up.mode === k), pick: () => setUp({ mode: k }) })),
-      upSpray: up.spray, toggleSpray: () => setUp({ spray: !up.spray }), sprayTrack: up.spray ? WOOD : T.line2, sprayKnob: up.spray ? '23px' : '3px',
+      noSpray: !up.spray, upSpray: up.spray, toggleSpray: () => setUp({ spray: !up.spray }), sprayTrack: up.spray ? WOOD : T.line2, sprayKnob: up.spray ? '23px' : '3px',
       feetChips: ['Feet follow hands', 'Any feet', 'Marked feet only', 'No feet (campus)'].map((f) => ({ label: f, on: up.feet === f, ...chip(up.feet === f), pick: () => setUp({ feet: f }) })),
       toggleMatching: () => setUp({ matching: !up.matching }), matchIconBg: up.matching ? '#34D399' : '#F87171',
       matchTitle: up.matching ? 'Matching is allowed' : 'Matching is not allowed', matchSub: up.matching ? 'Hands can match on any hold' : 'Only on the start and finish holds',
       weightBadge: target ? '1×' : '2×', weightNote: target ? 'Your grade counts as 1 vote. The first person who posted this climb gets 2.' : 'You’re posting this climb first, so your grade counts as 2 votes.',
-      newClimb: () => setUp({ step: 'form', target: null, ...resetScan }), backToPick: () => setUp({ step: 'pick' }),
-      hasTarget: !!target, noTarget: !target, tg: target || {}, formTitle: target ? 'Add your video' : 'New climb',
+      newClimb: () => setUp({ step: 'form', target: null, ...resetScan }), backToPick: () => editing ? this.setState({ screen: 'route', selectedId: up.editId, up: this.blankUp() }) : setUp({ step: 'pick' }),
+      hasTarget: !!target, noTarget: !target, tg: target || {}, formTitle: editing ? 'Edit climb' : target ? 'Add your video' : 'New climb', formStep: editing ? 'Editing' : 'Step 2 of 2', notEditing: !editing, isEditing: editing,
       dupFound: !!dup, dupName: dup ? dup.name : '', useDup: () => dup && setUp({ target: dup.id }),
-      onUpVideo: (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 1024 * 1024 * 1024) return this.say('That video is over 1 GB. Trim it to just the climb first.'); setUp({ file: f, fileLabel: f.name }); },
-      clearUpVideo: () => setUp({ file: null, fileLabel: '' }), hasUpVideo: !!up.file,
+      onUpVideo: (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 1024 * 1024 * 1024) return this.say('That video is over 1 GB. Trim it to just the climb first.'); setUp({ file: f, fileLabel: f.name, fileUrl: this.vidUrl(f) }); },
+      clearUpVideo: () => setUp({ file: null, fileLabel: '', fileUrl: '' }), upVidUrl: up.file ? up.fileUrl || '' : '', noUpVideo: !up.file, hasUpVideo: !!up.file,
       vidTitle: up.file ? 'Video ready to upload' : 'Add your beta video', vidSub: up.file ? up.fileLabel : 'Show the moves. Big videos are shrunk before uploading.',
       vidBd: up.file ? '#34D399' : T.line2, vidIcon: up.file ? '#34D399' : '#C98E4E',
       upName: up.name, onUpName: (e) => setUp({ name: e.target.value }),
@@ -787,9 +799,20 @@ class Component extends DCLogic {
       sugChips: G.map((g, i) => ({ label: g, on: up.sug === i, ...chip(up.sug === i), pick: () => setUp({ sug: up.sug === i ? null : i }) })),
       upHasGrade: up.sug != null, upAttLabel: this.att(up.attempts),
       upAttMinus: () => setUp({ attempts: Math.max(1, up.attempts - 1) }), upAttPlus: () => setUp({ attempts: Math.min(30, up.attempts + 1) }),
-      postDisabled: !up.file || busy, postBg: up.file && !busy ? WOOD : T.line, postFg: up.file && !busy ? '#0E1A2F' : T.muted,
-      postLabel: busy ? s.busy : !up.file ? 'Add a video to post' : target ? 'Add video to ' + target.name : 'Post new climb',
+      postDisabled: (!up.file && !editing) || busy, postBg: (up.file || editing) && !busy ? WOOD : T.line, postFg: (up.file || editing) && !busy ? '#0E1A2F' : T.muted,
+      postLabel: busy ? s.busy : editing ? 'Save changes' : !up.file ? 'Add a video to post' : target ? 'Add video to ' + target.name : 'Post new climb',
       postRoute: () => {
+        if (editing && !busy) {
+          if (!up.name.trim()) return this.say('Give your climb a name first.');
+          return this.act('Saving changes…', async () => {
+            const sel = up.detected.filter((h) => up.holds[h.id]).map((h) => ({ x: h.x, y: h.y, r: h.r, hex: h.hex, role: up.holds[h.id], pts: h.pts }));
+            const photoPath = sel.length ? (up.photoPath || wr.photo_path || null) : null;
+            this.check(await this.sb.from('climbs').update({ name: up.name.trim().slice(0, 40), wall: up.wall, color: up.color, gym_grade: up.spray ? null : up.gym, spray: up.spray, feet: up.spray ? up.feet : null, matching: up.matching,
+              hold_map: { ar: up.ar, holds: sel }, wall_photo_path: photoPath }).eq('id', up.editId));
+            this.setState({ screen: 'route', selectedId: up.editId, up: this.blankUp() });
+            this.say('Climb updated.');
+          });
+        }
         if (!up.file || busy) return;
         if (!target && !up.name.trim()) return this.say('Give your climb a name first.');
         this.act('Preparing video…', async () => {
@@ -797,7 +820,7 @@ class Component extends DCLogic {
           if (!target) {
             const sel = up.detected.filter((h) => up.holds[h.id]).map((h) => ({ x: h.x, y: h.y, r: h.r, hex: h.hex, role: up.holds[h.id], pts: h.pts }));
             const photoPath = sel.length ? (up.photoPath || wr.photo_path || null) : null;
-            const row = this.check(await this.sb.from('climbs').insert({ name: up.name.trim().slice(0, 40), wall: up.wall, color: up.color, gym_grade: up.gym, spray: up.spray, feet: up.spray ? up.feet : null, matching: up.matching,
+            const row = this.check(await this.sb.from('climbs').insert({ name: up.name.trim().slice(0, 40), wall: up.wall, color: up.color, gym_grade: up.spray ? null : up.gym, spray: up.spray, feet: up.spray ? up.feet : null, matching: up.matching,
               hold_map: { ar: up.ar, holds: sel }, wall_photo_path: photoPath, created_by: s.meId }).select().single());
             climbId = row.id;
           }
@@ -873,11 +896,21 @@ class Component extends DCLogic {
         upload: (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
           this.act('Uploading cover…', async () => { const blob = await this.shrink(f, 1600); const path = await this.putFile('covers', blob, 'jpg'); this.check(await this.sb.rpc('set_wall_cover', { wall_name: k, path })); }); },
         reset: () => this.act('', async () => { this.check(await this.sb.rpc('set_wall_cover', { wall_name: k, path: null })); }) })),
+      editClimb: () => {
+        const names = {}; this.holdColors().forEach(([n, h]) => { names[h.toLowerCase()] = n; });
+        const det = raw.holds.map((h, i) => ({ ...h, id: 'k' + i, cname: names[(h.hex || '').toLowerCase()] || 'Marked', pts: h.pts && h.pts.length > 2 ? h.pts : this.circlePts({ ...h, id: 'k' + i }, raw.ar) }));
+        const map = {}; det.forEach((h) => { map[h.id] = h.role || 'hand'; });
+        this.setState({ screen: 'upload', logOpen: false, up: { ...this.blankUp(), step: 'form', editId: raw.id, name: raw.name, wall: raw.wall, color: raw.color, gym: raw.gym == null ? 3 : raw.gym,
+          spray: !!raw.spray, feet: raw.feet || 'Feet follow hands', matching: raw.matching !== false, ar: raw.ar, detected: det, holds: map,
+          scan: raw.photo ? 'done' : 'confirm', handEdit: !!raw.photo, localPhoto: raw.photo || null, photoPath: raw.photoPath || null } });
+      },
+      ownerDelete: () => this.ask('Delete ' + raw.name + '?', 'This removes the climb and all its beta videos and sends for everyone. It can’t be undone.', 'Delete', () => this.act('Deleting climb…', async () => { this.check(await this.sb.from('climbs').delete().eq('id', raw.id)); this.setState({ screen: 'routes', videoOpen: false, selectedId: null }); })),
       confirmDelete: s.confirmDelete, askDelete: () => this.setState({ confirmDelete: true }), cancelDelete: () => this.setState({ confirmDelete: false }),
       doDelete: () => this.act('Removing climb…', async () => { this.check(await this.sb.from('climbs').delete().eq('id', raw.id)); this.setState({ screen: 'routes', confirmDelete: false, videoOpen: false, selectedId: null }); }),
+      myClimbs: all.filter((r) => r.owner).map((r) => ({ ...r, sub: r.wall + ' · ' + r.videoCountLabel + ' · ' + r.firstLabel })), hasMyClimbs: all.some((r) => r.owner), noMyClimbs: !all.some((r) => r.owner),
       statSends: myLogged.length,
       statPosted: db.videos.filter((x) => x.user_id === s.meId).length,
-      statHardest: myLogged.length ? G[Math.max.apply(null, myLogged.map((r) => r.gym))] : '—',
+      statHardest: myLogged.some((r) => r.gym != null) ? G[Math.max.apply(null, myLogged.filter((r) => r.gym != null).map((r) => r.gym))] : '—',
       avatarChips: [['Wood', '#D9A465'], ['Blue', '#60A5FA'], ['Green', '#34D399'], ['Purple', '#A78BFA'], ['Pink', '#F472B6'], ['Yellow', '#FACC15']].map(([n, h]) => swatch(me.color === h, h, n + ' avatar', () => this.saveProfile({ avatar_color: h }))),
       onName: (e) => this.saveProfile({ display_name: e.target.value.slice(0, 30) }),
       onBio: (e) => this.saveProfile({ bio: e.target.value.slice(0, 200) }),
