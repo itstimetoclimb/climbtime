@@ -127,7 +127,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
       <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
     </button>
     <sc-if value="{{notDM}}" hint-placeholder-val="{{true}}"><span style="width:40px;height:40px;border-radius:12px;background:#E6CCAA;color:#0E1A2F;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 20l6.5-11 4 6.5 2.5-4L21 20z"/></svg></span></sc-if>
-    <sc-if value="{{isDM}}" hint-placeholder-val="{{false}}"><span onClick="{{openDmP}}" style="width:40px;height:40px;border-radius:50%;background:{{dmAv}};color:#0E1A2F;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{dmIni}}</span></sc-if>
+    <sc-if value="{{isDM}}" hint-placeholder-val="{{false}}"><span onClick="{{openDmP}}" style="width:40px;height:40px;border-radius:50%;background:{{dmAv}};color:{{dmFg}};font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{dmIni}}</span></sc-if>
     <div style="flex:1;min-width:0">
       <div style="font-family:Poppins,sans-serif;font-size:17px;font-weight:800;text-transform:uppercase;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{chatTitle}}</div>
       <div style="font-size:12px;color:{{t.muted}}">{{chatSub}}</div>
@@ -138,7 +138,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
       <div style="display:flex;flex-direction:column;align-items:{{m.align}};margin-top:{{m.gap}}">
         <sc-if value="{{m.showDay}}" hint-placeholder-val="{{false}}"><div style="align-self:center;margin:8px 0 10px;font-size:12px;font-weight:600;color:{{t.muted}};background:{{t.surf2}};border-radius:999px;padding:4px 12px">{{m.day}}</div></sc-if>
         <div style="display:flex;gap:8px;align-items:flex-end;max-width:86%;flex-direction:{{m.dir}}">
-          <sc-if value="{{m.showAvatar}}" hint-placeholder-val="{{true}}"><span onClick="{{m.openP}}" style="width:30px;height:30px;background:{{m.color}};font-size:11px;border-radius:50%;color:#0E1A2F;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{m.initials}}</span></sc-if>
+          <sc-if value="{{m.showAvatar}}" hint-placeholder-val="{{true}}"><span onClick="{{m.openP}}" style="width:30px;height:30px;background:{{m.color}};font-size:11px;border-radius:50%;color:{{m.fg}};font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{m.initials}}</span></sc-if>
           <sc-if value="{{m.avatarSpace}}" hint-placeholder-val="{{false}}"><span style="width:30px;flex:none"></span></sc-if>
           <div style="display:flex;flex-direction:column;gap:3px;align-items:{{m.align}};min-width:0">
             <sc-if value="{{m.showName}}" hint-placeholder-val="{{true}}"><span onClick="{{m.openP}}" style="font-size:12px;font-weight:600;color:{{t.muted}};padding:0 6px;cursor:pointer">{{m.name}}</span></sc-if>
@@ -234,7 +234,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
       <svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
       <sc-if value="{{hasNotifBadge}}" hint-placeholder-val="{{false}}"><span style="position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#EF4444;color:#FFFFFF;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid {{t.bg}}">{{notifBadge}}</span></sc-if>
     </button>
-    <span style="position:relative;display:flex"><button aria-label="Open your profile" onClick="{{goProfile}}" style="width:54px;height:54px;border-radius:50%;border:2px solid #C98E4E;background:{{myColor}};color:#0E1A2F;font-weight:700;font-size:18px;padding:0;overflow:hidden"><sc-if value="{{hasPhoto}}" hint-placeholder-val="{{false}}"><img src="{{photoUrl}}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></sc-if><sc-if value="{{noPhoto}}" hint-placeholder-val="{{true}}">{{myInitials}}</sc-if></button><sc-if value="{{hasReports}}" hint-placeholder-val="{{false}}"><span aria-label="{{reportCount}} reports" style="position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;border-radius:10px;background:#DC2626;color:#FFFFFF;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px;box-sizing:border-box;border:2px solid {{t.bg}};pointer-events:none">{{reportCount}}</span></sc-if></span>
+    <span style="position:relative;display:flex"><button aria-label="Open your profile" onClick="{{goProfile}}" style="width:54px;height:54px;border-radius:50%;border:3px solid {{myRing}};background:{{myColor}};color:{{myFg}};font-weight:700;font-size:18px;padding:0;overflow:hidden"><sc-if value="{{hasPhoto}}" hint-placeholder-val="{{false}}"><img src="{{photoUrl}}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></sc-if><sc-if value="{{noPhoto}}" hint-placeholder-val="{{true}}">{{myInitials}}</sc-if></button><sc-if value="{{hasReports}}" hint-placeholder-val="{{false}}"><span aria-label="{{reportCount}} reports" style="position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;border-radius:10px;background:#DC2626;color:#FFFFFF;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px;box-sizing:border-box;border:2px solid {{t.bg}};pointer-events:none">{{reportCount}}</span></sc-if></span>
     </div>
   </header>
   <div>
@@ -264,7 +264,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
         <div style="display:flex;align-items:center;gap:10px">
           <div style="display:flex">
             <sc-for list="{{stack}}" as="p" hint-placeholder-count="4">
-              <span style="width:30px;height:30px;border-radius:50%;background:{{p.color}};color:#0E1A2F;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid {{t.surf}};margin-left:{{p.ml}}">{{p.initials}}</span>
+              <span style="width:30px;height:30px;border-radius:50%;background:{{p.color}};color:{{p.fg}};font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid {{t.surf}};margin-left:{{p.ml}}">{{p.initials}}</span>
             </sc-for>
           </div>
           <span style="font-size:14px;color:{{t.muted}}">{{goingCount}} heading in later</span>
@@ -389,7 +389,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
     <div style="font-size:12px;color:{{t.muted}};margin-bottom:6px">Check-ins end automatically after 5 hours</div>
     <sc-for list="{{hereList}}" as="p" hint-placeholder-count="4">
       <div onClick="{{p.openP}}" style="cursor:pointer;display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid {{t.surf2}}">
-        <span onClick="{{p.openP}}" style="width:42px;height:42px;border-radius:50%;background:{{p.color}};color:#0E1A2F;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{p.initials}}</span>
+        <span onClick="{{p.openP}}" style="width:42px;height:42px;border-radius:50%;background:{{p.color}};color:{{p.fg}};font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{p.initials}}</span>
         <div style="flex:1;min-width:0">
           <div style="display:flex;align-items:center;gap:6px;font-weight:600;font-size:15px">{{p.name}}<sc-if value="{{p.friend}}" hint-placeholder-val="{{false}}"><span style="font-size:11px;font-weight:600;color:{{t.accText}};background:{{t.accTint}};border-radius:6px;padding:2px 6px">Friend</span></sc-if></div>
           <div style="font-size:13px;color:{{t.muted}};margin-top:2px">{{p.detail}}</div>
@@ -408,7 +408,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
     </div>
     <sc-for list="{{goingList}}" as="p" hint-placeholder-count="4">
       <div onClick="{{p.openP}}" style="cursor:pointer;display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid {{t.surf2}}">
-        <span onClick="{{p.openP}}" style="width:42px;height:42px;border-radius:50%;background:{{p.color}};color:#0E1A2F;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{p.initials}}</span>
+        <span onClick="{{p.openP}}" style="width:42px;height:42px;border-radius:50%;background:{{p.color}};color:{{p.fg}};font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{p.initials}}</span>
         <div style="flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-weight:600;font-size:15px">{{p.name}}<sc-if value="{{p.friend}}" hint-placeholder-val="{{false}}"><span style="font-size:11px;font-weight:600;color:{{t.accText}};background:{{t.accTint}};border-radius:6px;padding:2px 6px">Friend</span></sc-if></div>
         <span style="font-family:Poppins,sans-serif;font-size:14px;font-weight:600;background:{{t.surf2}};border:1px solid {{t.line}};border-radius:999px;padding:6px 10px">{{p.time}}</span>
       </div>
@@ -519,7 +519,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
         <div style="display:flex;align-items:center;gap:14px;font-size:13px;color:{{t.muted}}">
           <div style="display:flex">
             <sc-for list="{{r.stack}}" as="p" hint-placeholder-count="2">
-              <span style="width:24px;height:24px;border-radius:50%;background:{{p.color}};color:#0E1A2F;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid {{t.surf}};margin-left:{{p.ml}}">{{p.initials}}</span>
+              <span style="width:24px;height:24px;border-radius:50%;background:{{p.color}};color:{{p.fg}};font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid {{t.surf}};margin-left:{{p.ml}}">{{p.initials}}</span>
             </sc-for>
           </div>
           <span>Suggested <strong style="color:{{t.accText}};font-weight:700">{{r.sugLabel}}</strong></span>
@@ -604,7 +604,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
     </sc-if>
     <sc-for list="{{d.recentLogs}}" as="l" hint-placeholder-count="4">
       <div onClick="{{l.openP}}" style="cursor:pointer;display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid {{t.surf2}}">
-        <span onClick="{{l.openP}}" style="width:36px;height:36px;border-radius:50%;background:{{l.color}};color:#0E1A2F;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{l.initials}}</span>
+        <span onClick="{{l.openP}}" style="width:36px;height:36px;border-radius:50%;background:{{l.color}};color:{{l.fg}};font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{l.initials}}</span>
         <div style="flex:1;min-width:0">
           <div style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600">{{l.name}}<sc-if value="{{l.uploader}}" hint-placeholder-val="{{false}}"><span style="font-size:11px;font-weight:600;color:{{t.accText}};background:{{t.accTint}};border-radius:6px;padding:2px 6px">First poster</span></sc-if></div>
           <div style="font-size:12px;color:{{t.muted}};margin-top:2px">{{l.attLabel}} · {{l.agoLabel}}</div>
@@ -674,7 +674,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
           <span style="position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:rgba(14,26,46,0.75);display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
           <span style="position:absolute;right:8px;top:8px;background:rgba(14,26,46,0.8);border-radius:6px;padding:2px 6px;font-size:11px;font-weight:600;color:#FFFFFF;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000">{{g.dur}}</span>
           <span style="position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-direction:column;gap:4px;color:#FFFFFF;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000">
-            <span style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600"><span style="width:22px;height:22px;border-radius:50%;background:{{g.color}};color:#0E1A2F;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">{{g.initials}}</span>{{g.byLabel}}</span>
+            <span style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600"><span style="width:22px;height:22px;border-radius:50%;background:{{g.color}};color:{{g.fg}};font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">{{g.initials}}</span>{{g.byLabel}}</span>
             <span style="display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600">
               <span style="display:flex;align-items:center;gap:3px"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg>{{g.likes}}</span>
               <span style="display:flex;align-items:center;gap:3px"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>{{g.commentCount}}</span>
@@ -920,7 +920,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
   <div style="display:flex;flex-direction:column;gap:8px">
     <sc-for list="{{notifItems}}" as="n" hint-placeholder-count="4">
       <div style="display:flex;align-items:center;gap:12px;background:{{n.bg}};border:1px solid {{t.line}};border-radius:16px;padding:10px 12px">
-        <span onClick="{{n.openP}}" style="position:relative;width:44px;height:44px;border-radius:50%;background:{{n.color}};color:#0E1A2F;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{n.initials}}<span style="position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;background:{{t.surf}};border:1px solid {{t.line}};font-size:12px;display:flex;align-items:center;justify-content:center">{{n.badge}}</span></span>
+        <span onClick="{{n.openP}}" style="position:relative;width:44px;height:44px;border-radius:50%;background:{{n.color}};color:{{n.fg}};font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{n.initials}}<span style="position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;background:{{t.surf}};border:1px solid {{t.line}};font-size:12px;display:flex;align-items:center;justify-content:center">{{n.badge}}</span></span>
         <button onClick="{{n.open}}" style="flex:1;min-width:0;border:none;background:none;padding:0;color:{{t.text}};text-align:left;display:flex;flex-direction:column;gap:2px">
           <span style="font-size:14px;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">{{n.text}}</span>
           <span style="font-size:12px;color:{{t.muted}}">{{n.when}}</span>
@@ -956,7 +956,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
     <h2 style="margin:4px 0 0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.muted}}">Friend requests</h2>
     <sc-for list="{{incoming}}" as="q" hint-placeholder-count="1">
       <div style="display:flex;align-items:center;gap:12px;background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:10px 12px">
-        <span onClick="{{q.openP}}" style="width:44px;height:44px;border-radius:50%;background:{{q.color}};color:#0E1A2F;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{q.initials}}</span>
+        <span onClick="{{q.openP}}" style="width:44px;height:44px;border-radius:50%;background:{{q.color}};color:{{q.fg}};font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{q.initials}}</span>
         <div onClick="{{q.openP}}" style="flex:1;min-width:0;cursor:pointer"><div style="font-weight:600;font-size:15px">{{q.name}}</div><div style="font-size:12px;color:{{t.muted}}">{{q.handle}} · {{q.when}}</div></div>
         <button onClick="{{q.accept}}" style="height:38px;padding:0 14px;border-radius:10px;border:none;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:13px;flex:none">Accept</button>
         <button onClick="{{q.decline}}" aria-label="Decline" style="height:38px;padding:0 10px;border-radius:10px;border:1px solid {{t.line2}};background:transparent;color:{{t.text}};font-weight:600;font-size:13px;flex:none">Decline</button>
@@ -968,7 +968,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
   <div style="display:flex;flex-direction:column;gap:8px">
     <sc-for list="{{friendRows}}" as="f" hint-placeholder-count="3">
       <div style="display:flex;align-items:center;gap:12px;background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:10px 12px">
-        <span style="position:relative;flex:none"><span onClick="{{f.openP}}" style="width:44px;height:44px;border-radius:50%;background:{{f.color}};color:#0E1A2F;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{f.initials}}</span><sc-if value="{{f.hasDot}}" hint-placeholder-val="{{false}}"><span style="position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:{{f.dot}};border:2px solid {{t.surf}}"></span></sc-if></span>
+        <span style="position:relative;flex:none"><span onClick="{{f.openP}}" style="width:44px;height:44px;border-radius:50%;background:{{f.color}};color:{{f.fg}};font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{f.initials}}</span><sc-if value="{{f.hasDot}}" hint-placeholder-val="{{false}}"><span style="position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:{{f.dot}};border:2px solid {{t.surf}}"></span></sc-if></span>
         <button onClick="{{f.message}}" style="flex:1;min-width:0;border:none;background:none;padding:0;text-align:left;color:{{t.text}};display:flex;flex-direction:column;gap:2px">
           <span style="display:flex;align-items:center;gap:6px"><span style="font-weight:600;font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{f.name}}</span><span style="font-size:11px;color:{{t.muted}};flex:none">{{f.when}}</span></span>
           <span style="font-size:13px;font-weight:{{f.subWeight}};color:{{f.subColor}};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{f.sub}}</span>
@@ -983,7 +983,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
     <h2 style="margin:4px 0 0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.muted}}">Requests you sent</h2>
     <sc-for list="{{outgoing}}" as="q" hint-placeholder-count="1">
       <div style="display:flex;align-items:center;gap:12px;background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:10px 12px">
-        <span onClick="{{q.openP}}" style="width:44px;height:44px;border-radius:50%;background:{{q.color}};color:#0E1A2F;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{q.initials}}</span>
+        <span onClick="{{q.openP}}" style="width:44px;height:44px;border-radius:50%;background:{{q.color}};color:{{q.fg}};font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{q.initials}}</span>
         <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:15px">{{q.name}}</div><div style="font-size:12px;color:{{t.muted}}">{{q.handle}} · waiting</div></div>
         <button onClick="{{q.cancel}}" style="height:38px;padding:0 12px;border-radius:10px;border:1px solid {{t.line2}};background:transparent;color:{{t.text}};font-weight:600;font-size:13px;flex:none">Cancel</button>
       </div>
@@ -993,7 +993,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
     <h2 style="margin:4px 0 0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.muted}}">Blocked</h2>
     <sc-for list="{{blockedRows}}" as="q" hint-placeholder-count="1">
       <div style="display:flex;align-items:center;gap:12px;background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:10px 12px">
-        <span style="width:44px;height:44px;border-radius:50%;background:{{q.color}};color:#0E1A2F;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;opacity:0.5">{{q.initials}}</span>
+        <span style="width:44px;height:44px;border-radius:50%;background:{{q.color}};color:{{q.fg}};font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;opacity:0.5">{{q.initials}}</span>
         <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:15px">{{q.name}}</div><div style="font-size:12px;color:{{t.muted}}">{{q.handle}}</div></div>
         <button onClick="{{q.unblock}}" style="height:38px;padding:0 12px;border-radius:10px;border:1px solid {{t.line2}};background:transparent;color:{{t.text}};font-weight:600;font-size:13px;flex:none">Unblock</button>
       </div>
@@ -1009,7 +1009,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
     <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
   </button>
   <header style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:-20px">
-    <span style="width:104px;height:104px;border-radius:50%;border:3px solid #C98E4E;background:{{ps.av}};color:#0E1A2F;font-family:Poppins,sans-serif;font-size:34px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">{{ps.initials}}</span>
+    <span style="width:104px;height:104px;border-radius:50%;border:3px solid {{ps.ring}};background:{{ps.av}};color:{{ps.fg}};font-family:Poppins,sans-serif;font-size:34px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">{{ps.initials}}</span>
     <div style="text-align:center">
       <h1 style="margin:0;font-family:Poppins,sans-serif;font-size:24px;font-weight:800;text-transform:uppercase;letter-spacing:-0.01em">{{ps.name}}</h1>
       <div style="font-size:14px;color:{{t.muted}};margin-top:2px">{{ps.handle}} · {{ps.style}} climber</div>
@@ -1071,9 +1071,9 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
   <button onClick="{{goHome}}" aria-label="Back to home" style="position:absolute;top:14px;left:10px;width:44px;height:44px;border:none;background:none;color:{{t.text}};display:flex;align-items:center;justify-content:center;z-index:2"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
   <button onClick="{{openSettings}}" aria-label="Settings" style="position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:1px solid {{t.line}};background:{{t.surf}};color:{{t.text}};display:flex;align-items:center;justify-content:center;z-index:2"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <header style="display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:8px">
-    <div style="width:104px;height:104px;border-radius:50%;overflow:hidden;border:3px solid #C98E4E;flex:none">
+    <div style="width:104px;height:104px;border-radius:50%;overflow:hidden;border:4px solid {{myRing}};flex:none">
       <sc-if value="{{hasPhoto}}" hint-placeholder-val="{{false}}"><img src="{{photoUrl}}" alt="Your profile photo" style="width:100%;height:100%;object-fit:cover;display:block"></sc-if>
-      <sc-if value="{{noPhoto}}" hint-placeholder-val="{{true}}"><span style="width:100%;height:100%;background:{{myColor}};color:#0E1A2F;font-family:Poppins,sans-serif;font-size:34px;font-weight:700;display:flex;align-items:center;justify-content:center">{{myInitials}}</span></sc-if>
+      <sc-if value="{{noPhoto}}" hint-placeholder-val="{{true}}"><span style="width:100%;height:100%;background:{{myColor}};color:{{myFg}};font-family:Poppins,sans-serif;font-size:34px;font-weight:700;display:flex;align-items:center;justify-content:center">{{myInitials}}</span></sc-if>
     </div>
     <div style="display:flex;gap:8px;position:relative">
       <label for="ct-photo" style="height:40px;padding:0 14px;border-radius:999px;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;cursor:pointer">
@@ -1173,7 +1173,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
       <div style="font-size:14px;font-weight:600">Chat timeouts and bans</div>
       <sc-for list="{{banList}}" as="b" hint-placeholder-count="2">
         <div style="display:flex;align-items:center;gap:10px">
-          <span style="width:32px;height:32px;background:{{b.color}};font-size:11px;border-radius:50%;color:#0E1A2F;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">{{b.initials}}</span>
+          <span style="width:32px;height:32px;background:{{b.color}};font-size:11px;border-radius:50%;color:{{b.fg}};font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">{{b.initials}}</span>
           <div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600">{{b.name}}</div><div style="font-size:12px;color:{{t.muted}}">{{b.status}}</div></div>
           <button onClick="{{b.lift}}" style="height:40px;padding:0 12px;border-radius:10px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};font-weight:600;font-size:13px;flex:none">Lift</button>
         </div>
@@ -1191,10 +1191,11 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
   </div>
   <h2 style="margin:4px 0 0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.muted}}">Customize</h2>
   <div style="display:flex;flex-direction:column;gap:8px">
-    <div style="font-size:14px;font-weight:600">Avatar color</div>
-    <div style="display:flex;gap:10px">
+    <div style="font-size:14px;font-weight:600">Profile color</div>
+    <div style="font-size:12px;color:{{t.muted}};margin-top:-4px">Fills your initials, or rings your photo if you have one.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px">
       <sc-for list="{{avatarChips}}" as="c" hint-placeholder-count="6">
-        <button onClick="{{c.pick}}" aria-label="{{c.name}}" aria-pressed="{{c.on}}" style="width:44px;height:44px;border-radius:50%;background:{{c.hex}};border:3px solid {{c.ring}};box-shadow:0 0 0 2px {{c.outer}}"></button>
+        <button onClick="{{c.pick}}" aria-label="{{c.name}}" aria-pressed="{{c.on}}" style="width:44px;height:44px;border-radius:50%;background:{{c.hex}};border:3px solid {{c.ring}};box-shadow:0 0 0 2px {{c.outer}}, inset 0 0 0 1px rgba(0,0,0,0.25)"></button>
       </sc-for>
     </div>
   </div>
@@ -1268,7 +1269,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
     <video src="{{v.url}}" controls="{{true}}" playsinline="{{true}}" preload="metadata" style="width:100%;height:100%;object-fit:contain;display:block;background:#000"></video>
   </div>
   <div style="display:flex;align-items:center;gap:10px">
-    <span onClick="{{v.openP}}" style="width:32px;height:32px;border-radius:50%;background:{{v.color}};color:#0E1A2F;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{v.initials}}</span>
+    <span onClick="{{v.openP}}" style="width:32px;height:32px;border-radius:50%;background:{{v.color}};color:{{v.fg}};font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{v.initials}}</span>
     <div onClick="{{v.openP}}" style="flex:1;min-width:0;font-size:15px;font-weight:600;cursor:pointer">{{v.byLabel}} <span style="font-weight:400;color:{{t.muted}};font-size:13px">{{v.dur}}</span></div>
     <sc-if value="{{canReportVideo}}" hint-placeholder-val="{{false}}"><button onClick="{{reportVideo}}" aria-label="Report this video" style="width:40px;height:40px;border-radius:10px;border:1px solid {{t.line2}};background:{{t.surf}};color:{{t.text}};display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 21V4h11l-2 4 2 4H5"/></svg></button></sc-if>
     <button onClick="{{shareVideo}}" aria-label="Share this video to chat" style="height:40px;padding:0 12px;border-radius:10px;border:1px solid {{t.line2}};background:{{t.surf}};color:{{t.text}};font-weight:600;font-size:13px">Share</button>
@@ -1293,7 +1294,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
     </form>
     <sc-for list="{{v.comments}}" as="c" hint-placeholder-count="2">
       <div style="display:flex;gap:10px">
-        <span onClick="{{c.openP}}" style="width:34px;height:34px;border-radius:50%;background:{{c.color}};color:#0E1A2F;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{c.initials}}</span>
+        <span onClick="{{c.openP}}" style="width:34px;height:34px;border-radius:50%;background:{{c.color}};color:{{c.fg}};font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{c.initials}}</span>
         <div style="flex:1;min-width:0">
           <div style="font-size:14px"><strong onClick="{{c.openP}}" style="font-weight:600;cursor:pointer">{{c.who}}</strong> <span style="color:{{t.muted}};font-size:12px">{{c.time}}</span></div>
           <div style="font-size:14px;color:{{t.soft}};margin-top:2px;line-height:1.4">{{c.text}}</div>
@@ -1380,7 +1381,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
   <div style="position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(5,6,8,0.6);display:flex;flex-direction:column;justify-content:flex-end;z-index:8">
     <div role="dialog" aria-modal="true" aria-label="Friend options" style="background:{{t.surf}};color:{{t.text}};border-radius:24px 24px 0 0;padding:10px 0 calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column">
       <div style="width:40px;height:5px;border-radius:3px;background:{{t.line2}};align-self:center;margin-bottom:8px"></div>
-      <div style="display:flex;align-items:center;gap:10px;padding:4px 16px 12px"><span style="width:40px;height:40px;border-radius:50%;background:{{fmColor}};color:#0E1A2F;font-weight:700;display:flex;align-items:center;justify-content:center">{{fmIni}}</span><span style="font-size:17px;font-weight:700">{{fmName}}</span></div>
+      <div style="display:flex;align-items:center;gap:10px;padding:4px 16px 12px"><span style="width:40px;height:40px;border-radius:50%;background:{{fmColor}};color:{{fmFg}};font-weight:700;display:flex;align-items:center;justify-content:center">{{fmIni}}</span><span style="font-size:17px;font-weight:700">{{fmName}}</span></div>
       <button onClick="{{fmMessage}}" style="display:flex;align-items:center;gap:12px;min-height:52px;border:none;border-top:1px solid {{t.line}};background:transparent;color:{{t.text}};padding:0 16px;font-size:16px;font-weight:500;text-align:left;width:100%;box-sizing:border-box">Message</button>
       <button onClick="{{fmProfile}}" style="display:flex;align-items:center;gap:12px;min-height:52px;border:none;border-top:1px solid {{t.line}};background:transparent;color:{{t.text}};padding:0 16px;font-size:16px;font-weight:500;text-align:left;width:100%;box-sizing:border-box">View profile</button>
       <button onClick="{{fmRemove}}" style="display:flex;align-items:center;gap:12px;min-height:52px;border:none;border-top:1px solid {{t.line}};background:transparent;color:{{t.text}};padding:0 16px;font-size:16px;font-weight:500;text-align:left;width:100%;box-sizing:border-box">Remove friend</button>
@@ -1529,9 +1530,9 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
 <script src="vendor/preact.min.js"></script>
 <script src="vendor/supabase.min.js"></script>
 <script>window.CT_CONFIG = {"url": "https://qclpaztxepkjpykfnehn.supabase.co", "key": "sb_publishable_CDm0athp1NlO48YCZslFbw_q3E0oGF5"};</script>
-<script>window.CT_VER = '202612011408';</script>
-<script src="runtime.js?v=202612011408"></script>
-<script src="app.js?v=202612011408"></script>
+<script>window.CT_VER = '202612011431';</script>
+<script src="runtime.js?v=202612011431"></script>
+<script src="app.js?v=202612011431"></script>
 <script>startDC(Component);</script>
 </body>
 </html>
