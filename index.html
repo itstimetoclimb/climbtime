@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Climb Time">
+<meta name="theme-color" content="#D3E7F7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Climb Time</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E1A2E}
+a{color:#C98E4E}a:hover{color:#E0B073}
+button{font-family:inherit;cursor:pointer}
+button:disabled{cursor:not-allowed}
+input,textarea{font-family:inherit}
+input::placeholder,textarea::placeholder{color:#93A1B8}
+.ct-scroll{scrollbar-width:none}
+.ct-scroll::-webkit-scrollbar{display:none}
+</style>
+
+<style>html,body{margin:0;height:100%;-webkit-text-size-adjust:100%;background:#D3E7F7}#app{min-height:100%;padding-top:env(safe-area-inset-top);box-sizing:border-box}</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="text/x-template" id="dc-template">
+<div style="width:100%;max-width:480px;margin:0 auto;height:calc(var(--vh,1vh)*100);background:{{t.bg}};color:{{t.text}};font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:relative">
+
+<!-- LOADING -->
+<sc-if value="{{isLoading}}" hint-placeholder-val="{{false}}">
+<div style="height:calc(var(--vh,1vh)*100);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+  <div style="width:56px;height:56px;border-radius:16px;background:#E6CCAA;color:#0E1A2F;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 20l6.5-11 4 6.5 2.5-4L21 20z"/></svg></div>
+  <div style="font-family:Poppins,sans-serif;font-size:22px;font-weight:500;letter-spacing:0.08em">climb time</div>
+  <div style="font-size:14px;color:{{t.muted}}">Loading…</div>
+</div>
+</sc-if>
+
+<!-- WELCOME -->
+<sc-if value="{{isWelcome}}" hint-placeholder-val="{{false}}">
+<div style="height:calc(var(--vh,1vh)*100);box-sizing:border-box;display:flex;flex-direction:column">
+  <div style="position:relative;height:400px;flex:none;overflow:hidden">
+    <svg aria-hidden="true" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%"><rect width="200" height="150" fill="#D9A465"/><polygon points="0,0 88,0 66,150 0,150" fill="#E9BE83"/><polygon points="88,0 152,0 128,150 66,150" fill="#C98E4E"/><polygon points="152,0 200,0 200,150 128,150" fill="#E0B073"/><path d="M88 0L66 150M152 0L128 150" stroke="#B47B3E" stroke-width="1"/><ellipse cx="28" cy="30" rx="7" ry="5.6" fill="#E63B2E"/><ellipse cx="62" cy="58" rx="9" ry="7.2" fill="#2F80ED"/><ellipse cx="40" cy="96" rx="8" ry="6.4" fill="#1FA34A"/><ellipse cx="98" cy="24" rx="6" ry="4.8" fill="#F7C72B"/><ellipse cx="118" cy="70" rx="10" ry="8.0" fill="#F06BA8"/><ellipse cx="84" cy="108" rx="7" ry="5.6" fill="#7B4FC9"/><ellipse cx="150" cy="40" rx="8" ry="6.4" fill="#F4F1EA"/><ellipse cx="170" cy="86" rx="9" ry="7.2" fill="#E63B2E"/><ellipse cx="140" cy="112" rx="6" ry="4.8" fill="#2F80ED"/><rect y="132" width="200" height="18" fill="#14213D"/></svg>
+    <span style="position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(180deg,rgba(14,26,46,0) 50%,rgba(14,26,46,0.85) 100%)"></span>
+    <div style="position:absolute;left:24px;right:24px;bottom:22px;color:#FFFFFF;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000">
+      <div style="font-family:Poppins,sans-serif;font-size:20px;font-weight:500;letter-spacing:0.08em">climb time</div>
+      <div style="font-family:Poppins,sans-serif;font-size:34px;line-height:1.05;font-weight:800;text-transform:uppercase;margin-top:6px">See who's on the wall</div>
+    </div>
+  </div>
+  <div style="flex:1;box-sizing:border-box;padding:24px;display:flex;flex-direction:column;gap:12px">
+    <p style="margin:0;font-family:Caveat,cursive;font-size:24px;font-weight:700;color:{{t.accText}}">las rocas &amp; your crew, all in one place</p>
+    <p style="margin:0 0 auto;font-size:15px;color:{{t.muted}};line-height:1.45">Check in, plan sessions, log sends and share beta videos with the people you climb with.</p>
+    <button onClick="{{goSignup}}" style="height:52px;border-radius:14px;border:1px solid #D4B48B;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:16px">Create account</button>
+    <button onClick="{{goLogin}}" style="height:52px;border-radius:14px;border:1px solid {{t.line2}};background:{{t.surf}};color:{{t.text}};font-weight:700;font-size:16px">Log in</button>
+  </div>
+</div>
+</sc-if>
+
+<!-- SIGN UP / LOG IN -->
+<sc-if value="{{isAuthForm}}" hint-placeholder-val="{{false}}">
+<div class="ct-scroll" style="height:calc(var(--vh,1vh)*100);overflow-y:auto;box-sizing:border-box;padding:12px 24px 32px;display:flex;flex-direction:column;gap:16px">
+  <header style="display:flex;align-items:center;gap:6px">
+    <button aria-label="Back" onClick="{{goWelcome}}" style="width:44px;height:44px;margin-left:-12px;border:none;background:none;color:{{t.text}};display:flex;align-items:center;justify-content:center">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+  </header>
+  <div>
+    <h1 style="margin:0;font-family:Poppins,sans-serif;font-size:30px;line-height:1.1;font-weight:800;text-transform:uppercase">{{authTitle}}</h1>
+    <p style="margin:6px 0 0;font-size:15px;color:{{t.muted}}">{{authSub}}</p>
+  </div>
+  <form onSubmit="{{submitAuth}}" style="display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <label for="ct-user" style="font-size:14px;font-weight:600">Username</label>
+      <input id="ct-user" value="{{fUser}}" onChange="{{onFUser}}" autocapitalize="none" autocomplete="username" placeholder="e.g. samclimbs" style="height:50px;box-sizing:border-box;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf}};color:{{t.text}};padding:0 14px;font-size:16px;outline-color:#C98E4E;width:100%">
+      <sc-if value="{{isSignup}}" hint-placeholder-val="{{true}}"><div style="font-size:12px;color:{{t.muted}}">Letters, numbers and _ only. Friends find you with it, and it can't be changed later.</div></sc-if>
+    </div>
+    <sc-if value="{{isSignup}}" hint-placeholder-val="{{true}}">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label for="ct-display" style="font-size:14px;font-weight:600">Display name</label>
+        <input id="ct-display" value="{{fName}}" onChange="{{onFName}}" autocomplete="name" placeholder="e.g. Sam Ortiz" style="height:50px;box-sizing:border-box;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf}};color:{{t.text}};padding:0 14px;font-size:16px;outline-color:#C98E4E;width:100%">
+        <div style="font-size:12px;color:{{t.muted}}">What people see. You can change it anytime.</div>
+      </div>
+    </sc-if>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <label for="ct-pass" style="font-size:14px;font-weight:600">Password</label>
+      <div style="display:flex;gap:8px">
+        <input id="ct-pass" type="{{passType}}" value="{{fPass}}" onChange="{{onFPass}}" autocomplete="{{passAuto}}" style="height:50px;box-sizing:border-box;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf}};color:{{t.text}};padding:0 14px;font-size:16px;outline-color:#C98E4E;width:100%">
+        <button type="button" onClick="{{togglePass}}" style="height:50px;padding:0 12px;border-radius:12px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};font-weight:600;font-size:13px;flex:none">{{passBtn}}</button>
+      </div>
+      <sc-if value="{{isSignup}}" hint-placeholder-val="{{true}}"><div style="font-size:12px;color:{{t.muted}}">At least 8 characters.</div></sc-if>
+    </div>
+    <button type="button" role="switch" aria-checked="{{keep}}" onClick="{{toggleKeep}}" style="display:flex;align-items:center;gap:12px;background:none;border:none;padding:0;color:{{t.text}};text-align:left;width:100%;min-height:44px">
+      <span style="flex:1;font-size:15px;font-weight:600">Keep me logged in</span>
+      <span style="width:52px;height:32px;border-radius:16px;background:{{keepTrack}};position:relative;flex:none"><span style="position:absolute;top:3px;left:{{keepKnob}};width:26px;height:26px;border-radius:50%;background:#FFFFFF"></span></span>
+    </button>
+    <sc-if value="{{hasAuthErr}}" hint-placeholder-val="{{false}}">
+      <div role="alert" style="background:{{t.badTint}};border:1px solid {{t.badLine}};color:{{t.badText}};border-radius:12px;padding:10px 12px;font-size:14px">{{authErr}}</div>
+    </sc-if>
+    <button type="submit" style="height:52px;border-radius:14px;border:1px solid #D4B48B;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:16px">{{authBtn}}</button>
+  </form>
+  <button onClick="{{switchAuth}}" style="height:44px;border:none;background:none;color:{{t.accText}};font-weight:600;font-size:14px">{{switchText}}</button>
+</div>
+</sc-if>
+
+<!-- CHAT -->
+<sc-if value="{{isChat}}" hint-placeholder-val="{{false}}">
+<div style="height:calc(var(--vh,1vh)*100);display:flex;flex-direction:column;background:{{t.bg}}">
+  <header style="flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid {{t.line}};background:{{t.surf}}">
+    <button aria-label="Back to Las Rocas" onClick="{{openGym}}" style="width:44px;height:44px;border:none;background:none;color:{{t.text}};display:flex;align-items:center;justify-content:center;margin-left:-6px">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <span style="width:40px;height:40px;border-radius:12px;background:#E6CCAA;color:#0E1A2F;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 20l6.5-11 4 6.5 2.5-4L21 20z"/></svg></span>
+    <div style="flex:1;min-width:0">
+      <div style="font-family:Poppins,sans-serif;font-size:17px;font-weight:800;text-transform:uppercase;line-height:1.1">Las Rocas</div>
+      <div style="font-size:12px;color:{{t.muted}}">{{chatSub}}</div>
+    </div>
+  </header>
+  <div class="ct-scroll" style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column-reverse;padding:10px 12px 12px;box-sizing:border-box">
+    <sc-for list="{{chatItems}}" as="m" hint-placeholder-count="6">
+      <div style="display:flex;flex-direction:column;align-items:{{m.align}};margin-top:{{m.gap}}">
+        <sc-if value="{{m.showDay}}" hint-placeholder-val="{{false}}"><div style="align-self:center;margin:8px 0 10px;font-size:12px;font-weight:600;color:{{t.muted}};background:{{t.surf2}};border-radius:999px;padding:4px 12px">{{m.day}}</div></sc-if>
+        <div style="display:flex;gap:8px;align-items:flex-end;max-width:86%;flex-direction:{{m.dir}}">
+          <sc-if value="{{m.showAvatar}}" hint-placeholder-val="{{true}}"><span style="width:30px;height:30px;background:{{m.color}};font-size:11px;border-radius:50%;color:#0E1A2F;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">{{m.initials}}</span></sc-if>
+          <sc-if value="{{m.avatarSpace}}" hint-placeholder-val="{{false}}"><span style="width:30px;flex:none"></span></sc-if>
+          <div style="display:flex;flex-direction:column;gap:3px;align-items:{{m.align}};min-width:0">
+            <sc-if value="{{m.showName}}" hint-placeholder-val="{{true}}"><span style="font-size:12px;font-weight:600;color:{{t.muted}};padding:0 6px">{{m.name}}</span></sc-if>
+            <div style="background:{{m.bg}};color:{{m.fg}};border:1px solid {{m.bd}};border-radius:18px;padding:{{m.pad}};max-width:100%;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;gap:6px">
+              <sc-if value="{{m.isPhoto}}" hint-placeholder-val="{{false}}"><button onClick="{{m.openPhoto}}" aria-label="Open photo" style="padding:0;border:none;background:none;display:block"><img src="{{m.media}}" alt="Photo from {{m.name}}" style="display:block;width:230px;max-width:100%;max-height:300px;object-fit:cover;border-radius:14px"></button></sc-if>
+              <sc-if value="{{m.isVideo}}" hint-placeholder-val="{{false}}"><video src="{{m.media}}" controls="{{true}}" playsinline="{{true}}" preload="metadata" style="display:block;width:230px;max-width:100%;height:290px;object-fit:cover;background:#000;border-radius:14px"></video></sc-if>
+              <sc-if value="{{m.isClimb}}" hint-placeholder-val="{{false}}">
+                <button onClick="{{m.openClimb}}" style="display:flex;flex-direction:column;gap:8px;width:230px;max-width:100%;padding:12px;border-radius:14px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};text-align:left">
+                  <span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:{{t.accText}}">Shared a climb</span>
+                  <span style="display:flex;align-items:center;gap:10px"><span style="width:16px;height:16px;border-radius:50%;background:{{m.climbColor}};border:2px solid #FFFFFF;box-shadow:0 0 0 1px rgba(0,0,0,0.25);flex:none"></span><span style="font-family:Poppins,sans-serif;font-size:16px;font-weight:800;line-height:1.15">{{m.climbName}}</span></span>
+                  <span style="font-size:13px;color:{{t.muted}}">{{m.climbSub}}</span>
+                  <span style="font-size:13px;font-weight:700;color:{{t.accText}}">Open climb ›</span>
+                </button>
+              </sc-if>
+              <sc-if value="{{m.isBeta}}" hint-placeholder-val="{{false}}">
+                <button onClick="{{m.openBeta}}" style="display:flex;flex-direction:column;width:230px;max-width:100%;padding:0;border-radius:14px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};text-align:left;overflow:hidden">
+                  <span style="position:relative;display:block;height:150px;background:#14213D"><video src="{{m.betaThumb}}" muted="{{true}}" playsinline="{{true}}" preload="metadata" aria-hidden="true" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover;pointer-events:none"></video><span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:rgba(14,26,46,0.75);color:#FFFFFF;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span></span>
+                  <span style="display:flex;flex-direction:column;gap:2px;padding:10px 12px">
+                    <span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:{{t.accText}}">Beta video</span>
+                    <span style="font-size:15px;font-weight:700">{{m.climbName}}</span>
+                    <span style="font-size:12px;color:{{t.muted}}">{{m.climbSub}}</span>
+                  </span>
+                </button>
+              </sc-if>
+              <sc-if value="{{m.removed}}" hint-placeholder-val="{{false}}"><span style="font-size:14px;font-style:italic;color:{{t.muted}};padding:4px 6px">{{m.removedText}}</span></sc-if>
+              <sc-if value="{{m.hasText}}" hint-placeholder-val="{{true}}"><span style="font-size:15px;line-height:1.4;white-space:pre-wrap;word-break:break-word;padding:{{m.textPad}}">{{m.body}}</span></sc-if>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px;flex-direction:{{m.dir}}">
+              <span style="font-size:11px;color:{{t.muted}};padding:0 6px">{{m.time}}</span>
+              <sc-if value="{{true}}" hint-placeholder-val="{{true}}"><button onClick="{{m.openMenu}}" aria-label="Message options" style="width:32px;height:24px;border:none;border-radius:8px;background:transparent;color:{{t.muted}};display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></sc-if>
+            </div>
+          </div>
+        </div>
+      </div>
+    </sc-for>
+    <sc-if value="{{chatMore}}" hint-placeholder-val="{{false}}">
+      <button onClick="{{loadEarlier}}" style="align-self:center;margin:4px 0 8px;height:36px;padding:0 14px;border-radius:999px;border:1px solid {{t.line2}};background:{{t.surf}};color:{{t.text}};font-size:13px;font-weight:600;flex:none">{{loadEarlierLabel}}</button>
+    </sc-if>
+    <sc-if value="{{chatEmpty}}" hint-placeholder-val="{{false}}">
+      <div style="margin:auto;text-align:center;padding:24px;display:flex;flex-direction:column;align-items:center;gap:8px;color:{{t.muted}}">
+        <span style="width:56px;height:56px;border-radius:16px;background:{{t.surf2}};color:{{t.text}};display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M4 5h16v11H9l-5 4z"/></svg></span>
+        <span style="font-size:16px;font-weight:700;color:{{t.text}}">Start the conversation</span>
+        <span style="font-size:14px">Say hi, share a climb, or drop some beta.</span>
+      </div>
+    </sc-if>
+  </div>
+  <sc-if value="{{canChat}}" hint-placeholder-val="{{true}}">
+    <form onSubmit="{{sendChat}}" style="flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid {{t.line}};background:{{t.surf}}">
+      <button type="button" onClick="{{openAttach}}" aria-label="Share a photo, video or climb" style="width:44px;height:44px;border-radius:50%;border:1px solid #D4B48B;background:#E6CCAA;color:#0E1A2F;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      <label for="ct-chat" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Message</label>
+      <input id="ct-chat" value="{{chatDraft}}" onChange="{{onChatDraft}}" placeholder="Message Las Rocas…" autocomplete="off" style="flex:1;min-width:0;height:44px;box-sizing:border-box;border-radius:22px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};padding:0 16px;font-size:16px;outline-color:#C98E4E">
+      <button type="submit" aria-label="Send" style="width:44px;height:44px;border-radius:50%;border:none;background:#102B47;color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-7z"/></svg></button>
+    </form>
+  </sc-if>
+  <sc-if value="{{chatBlocked}}" hint-placeholder-val="{{false}}">
+    <div role="status" style="flex:none;display:flex;align-items:center;gap:10px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid {{t.badLine}};background:{{t.badTint}};color:{{t.badText}};font-size:14px;font-weight:600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span>{{chatBlockedText}}</span></div>
+  </sc-if>
+</div>
+</sc-if>
+
+<!-- HOME -->
+<sc-if value="{{isHome}}" hint-placeholder-val="{{true}}">
+<div class="ct-scroll" style="height:calc(var(--vh,1vh)*100 - 76px - env(safe-area-inset-bottom));overflow-y:auto;box-sizing:border-box;padding:20px 20px 28px;display:flex;flex-direction:column;gap:22px">
+  <header style="display:flex;align-items:center;justify-content:space-between">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:36px;height:36px;border-radius:10px;background:#E6CCAA;color:#0E1A2F;display:flex;align-items:center;justify-content:center">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 20l6.5-11 4 6.5 2.5-4L21 20z"/></svg>
+      </div>
+      <span style="font-family:Poppins,sans-serif;font-size:22px;font-weight:500;letter-spacing:0.08em;text-transform:lowercase">climb time</span>
+    </div>
+    <button aria-label="Open your profile" onClick="{{goProfile}}" style="width:44px;height:44px;border-radius:50%;border:2px solid {{t.line}};background:{{myColor}};color:#0E1A2F;font-weight:700;font-size:15px;padding:0;overflow:hidden"><sc-if value="{{hasPhoto}}" hint-placeholder-val="{{false}}"><img src="{{photoUrl}}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></sc-if><sc-if value="{{noPhoto}}" hint-placeholder-val="{{true}}">{{myInitials}}</sc-if></button>
+  </header>
+  <div>
+    <h1 style="margin:0;font-family:Poppins,sans-serif;font-size:30px;line-height:1.1;font-weight:800;text-transform:uppercase;letter-spacing:-0.01em;letter-spacing:-0.01em">Who's climbing tonight?</h1>
+    <p style="margin:6px 0 0;font-family:Caveat,cursive;font-size:22px;font-weight:700;color:{{t.accText}}">pick a community to see who's on the wall</p>
+  </div>
+  <sc-if value="{{hasReports}}" hint-placeholder-val="{{false}}">
+    <button onClick="{{openReports}}" style="display:flex;align-items:center;gap:12px;background:{{t.badTint}};border:1px solid {{t.badLine}};color:{{t.badText}};border-radius:16px;padding:12px 14px;text-align:left;width:100%;font-size:15px;font-weight:700">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="flex:none"><path d="M5 21V4h11l-2 4 2 4H5"/></svg><span style="flex:1">{{reportsBanner}}</span><span aria-hidden="true">›</span>
+    </button>
+  </sc-if>
+  <sc-if value="{{hasNews}}" hint-placeholder-val="{{false}}">
+    <div style="display:flex;gap:12px;background:#E6CCAA;color:#0E1A2F;border-radius:16px;padding:14px">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="flex:none;margin-top:2px"><path d="M3 10v4h4l6 4V6L7 10z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11"/></svg>
+      <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase">From Las Rocas</div><div style="font-size:15px;font-weight:600;margin-top:2px;line-height:1.4;white-space:pre-line">{{newsText}}</div></div>
+    </div>
+  </sc-if>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <h2 style="margin:0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.muted}}">Communities</h2>
+    <button onClick="{{openGym}}" style="text-align:left;background:{{t.surf}};border:1px solid {{t.line}};border-radius:20px;padding:0;overflow:hidden;color:inherit;display:block;width:100%">
+      <div style="height:160px;position:relative;overflow:hidden"><svg aria-hidden="true" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%"><rect width="200" height="150" fill="#D9A465"/><polygon points="0,0 88,0 66,150 0,150" fill="#E9BE83"/><polygon points="88,0 152,0 128,150 66,150" fill="#C98E4E"/><polygon points="152,0 200,0 200,150 128,150" fill="#E0B073"/><path d="M88 0L66 150M152 0L128 150" stroke="#B47B3E" stroke-width="1"/><ellipse cx="28" cy="30" rx="7" ry="5.6" fill="#E63B2E"/><ellipse cx="62" cy="58" rx="9" ry="7.2" fill="#2F80ED"/><ellipse cx="40" cy="96" rx="8" ry="6.4" fill="#1FA34A"/><ellipse cx="98" cy="24" rx="6" ry="4.8" fill="#F7C72B"/><ellipse cx="118" cy="70" rx="10" ry="8.0" fill="#F06BA8"/><ellipse cx="84" cy="108" rx="7" ry="5.6" fill="#7B4FC9"/><ellipse cx="150" cy="40" rx="8" ry="6.4" fill="#F4F1EA"/><ellipse cx="170" cy="86" rx="9" ry="7.2" fill="#E63B2E"/><ellipse cx="140" cy="112" rx="6" ry="4.8" fill="#2F80ED"/><rect y="132" width="200" height="18" fill="#14213D"/></svg><sc-if value="{{hasGymPhoto}}" hint-placeholder-val="{{false}}"><img src="{{gymPhoto}}" alt="Las Rocas" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover"></sc-if><span style="position:absolute;left:14px;bottom:12px;background:#0E1A2F;color:#FBF4E9;font-size:14px;font-weight:800;letter-spacing:0.1em;padding:7px 13px;border-radius:999px">GYM</span></div>
+      <div style="padding:16px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:Poppins,sans-serif;font-size:26px;font-weight:800;text-transform:uppercase">Las Rocas</span>
+          <span style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:{{t.ok}}"><span style="width:8px;height:8px;border-radius:50%;background:#34D399"></span>{{hereCount}} here now</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="display:flex">
+            <sc-for list="{{stack}}" as="p" hint-placeholder-count="4">
+              <span style="width:30px;height:30px;border-radius:50%;background:{{p.color}};color:#0E1A2F;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid {{t.surf}};margin-left:{{p.ml}}">{{p.initials}}</span>
+            </sc-for>
+          </div>
+          <span style="font-size:14px;color:{{t.muted}}">{{goingCount}} heading in later</span>
+        </div>
+        <div style="font-size:14px;color:{{t.soft}}">{{friendsHereText}}</div>
+      </div>
+    </button>
+    <button style="background:transparent;border:1.5px dashed {{t.line2}};border-radius:20px;color:{{t.muted}};font-size:15px;font-weight:500;height:56px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Add a community
+    </button>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="margin:0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.muted}}">New on the wall</h2>
+      <button onClick="{{goWalls}}" style="background:none;border:none;color:{{t.accText}};font-size:14px;font-weight:600;padding:10px 0">See all</button>
+    </div>
+    <sc-for list="{{recent}}" as="r" hint-placeholder-count="2">
+      <button onClick="{{r.open}}" style="display:flex;align-items:center;gap:12px;background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:10px;color:inherit;text-align:left;width:100%">
+        <div style="width:56px;height:56px;border-radius:12px;position:relative;overflow:hidden;flex:none"><svg aria-hidden="true" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%"><rect width="200" height="150" fill="#D9A465"/><polygon points="0,0 88,0 66,150 0,150" fill="#E9BE83"/><polygon points="88,0 152,0 128,150 66,150" fill="#C98E4E"/><polygon points="152,0 200,0 200,150 128,150" fill="#E0B073"/><path d="M88 0L66 150M152 0L128 150" stroke="#B47B3E" stroke-width="1"/><ellipse cx="28" cy="30" rx="7" ry="5.6" fill="{{r.color}}"/><ellipse cx="62" cy="58" rx="9" ry="7.2" fill="{{r.color}}"/><ellipse cx="40" cy="96" rx="8" ry="6.4" fill="{{r.color}}"/><ellipse cx="98" cy="24" rx="6" ry="4.8" fill="{{r.color}}"/><ellipse cx="118" cy="70" rx="10" ry="8.0" fill="{{r.color}}"/><ellipse cx="84" cy="108" rx="7" ry="5.6" fill="{{r.color}}"/><ellipse cx="150" cy="40" rx="8" ry="6.4" fill="{{r.color}}"/><ellipse cx="170" cy="86" rx="9" ry="7.2" fill="{{r.color}}"/><ellipse cx="140" cy="112" rx="6" ry="4.8" fill="{{r.color}}"/><rect y="132" width="200" height="18" fill="#14213D"/></svg></div>
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:600;font-size:16px">{{r.name}}</div>
+          <div style="font-size:13px;color:{{t.muted}};margin-top:2px">{{r.wall}} · {{r.videoCountLabel}} · {{r.updatedLabel}}</div>
+        </div>
+        <span style="font-family:Poppins,sans-serif;font-weight:700;font-size:16px;background:{{t.text}};color:{{t.bg}};border-radius:8px;padding:4px 8px">{{r.gymLabel}}</span>
+      </button>
+    </sc-for>
+  </div>
+</div>
+</sc-if>
+
+<!-- GYM -->
+<sc-if value="{{isGym}}" hint-placeholder-val="{{false}}">
+<div class="ct-scroll" style="height:calc(var(--vh,1vh)*100 - 76px - env(safe-area-inset-bottom));overflow-y:auto;box-sizing:border-box;padding:12px 20px 28px;display:flex;flex-direction:column;gap:18px">
+  <header style="display:flex;align-items:center;gap:6px">
+    <button aria-label="Back to communities" onClick="{{goHome}}" style="width:44px;height:44px;margin-left:-12px;border:none;background:none;color:{{t.text}};display:flex;align-items:center;justify-content:center">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div>
+      <h1 style="margin:0;font-family:Poppins,sans-serif;font-size:24px;font-weight:800;text-transform:uppercase;letter-spacing:-0.01em">Las Rocas</h1>
+      <div style="font-size:13px;color:{{t.muted}}">Climbing gym</div>
+    </div>
+  </header>
+  <button onClick="{{openChat}}" style="display:flex;align-items:center;gap:12px;background:{{t.surf}};border:1px solid {{t.line}};border-radius:18px;padding:14px;color:{{t.text}};text-align:left;width:100%;flex:none">
+    <span style="width:48px;height:48px;border-radius:14px;background:#E6CCAA;color:#0E1A2F;display:flex;align-items:center;justify-content:center;flex:none;position:relative"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg><sc-if value="{{hasUnread}}" hint-placeholder-val="{{false}}"><span style="position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#DC2626;color:#FFFFFF;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px;box-sizing:border-box;border:2px solid {{t.surf}}">{{unreadLabel}}</span></sc-if></span>
+    <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+      <span style="font-family:Poppins,sans-serif;font-size:17px;font-weight:800;text-transform:uppercase">Community chat</span>
+      <span style="font-size:13px;color:{{t.muted}};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{chatPreview}}</span>
+    </span>
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M9 18l6-6-6-6"/></svg>
+  </button>
+  <div role="group" aria-label="Who to show" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:{{t.surf}};border:1px solid {{t.line}};border-radius:14px;padding:4px">
+    <button onClick="{{showAll}}" style="height:40px;border:none;border-radius:10px;font-size:14px;font-weight:600;background:{{allBg}};color:{{allFg}}">Everyone</button>
+    <button onClick="{{showFriends}}" style="height:40px;border:none;border-radius:10px;font-size:14px;font-weight:600;background:{{frBg}};color:{{frFg}}">Friends only</button>
+  </div>
+  <div style="background:{{t.surf}};border:1px solid {{t.line}};border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+    <sc-if value="{{checkedIn}}" hint-placeholder-val="{{false}}">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="width:40px;height:40px;border-radius:50%;background:{{t.okTint}};color:{{t.ok}};display:flex;align-items:center;justify-content:center;flex:none">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>
+        </span>
+        <div style="flex:1">
+          <div style="font-weight:600">You're checked in</div>
+          <div style="font-size:13px;color:{{t.muted}}">Since {{checkInTime}}</div>
+        </div>
+        <button onClick="{{checkOut}}" style="height:44px;padding:0 14px;border-radius:12px;border:1px solid {{t.line2}};background:transparent;color:{{t.text}};font-weight:600;font-size:14px">Leave</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="height:6px;border-radius:3px;background:{{t.line}}"><div style="height:6px;border-radius:3px;background:#86B6DF;width:{{checkInPct}}"></div></div>
+        <div style="font-size:13px;color:{{t.muted}}">You'll be checked out automatically at {{checkOutTime}} ({{checkInLeft}} left). That's 5 hours, or closing time if it comes first.</div>
+      </div>
+    </sc-if>
+    <sc-if value="{{notCheckedIn}}" hint-placeholder-val="{{true}}">
+      <sc-if value="{{openNow}}" hint-placeholder-val="{{true}}">
+        <button onClick="{{checkIn}}" style="height:50px;border-radius:14px;border:none;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:16px">I'm at Las Rocas now</button>
+      </sc-if>
+      <sc-if value="{{closedNow}}" hint-placeholder-val="{{false}}">
+        <div style="display:flex;align-items:center;gap:10px;background:{{t.surf2}};border-radius:12px;padding:12px 14px;font-size:14px"><span style="width:8px;height:8px;border-radius:50%;background:#F87171;flex:none"></span><span><strong style="font-weight:600">Closed right now.</strong> {{closedNote}}</span></div>
+      </sc-if>
+      <sc-if value="{{hasPlan}}" hint-placeholder-val="{{false}}">
+        <div style="display:flex;align-items:center;gap:12px;background:{{t.accTint}};border:1px solid {{t.accLine}};border-radius:14px;padding:12px 14px">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:15px">You're heading in</div><div style="font-size:13px;color:{{t.muted}};margin-top:2px">{{planText}}</div></div>
+          <button onClick="{{cancelPlan}}" style="height:40px;padding:0 12px;border-radius:10px;border:1px solid {{t.line2}};background:transparent;color:{{t.text}};font-weight:600;font-size:13px;flex:none">Cancel</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{noPlan}}" hint-placeholder-val="{{true}}">
+        <div style="font-size:14px;font-weight:600;margin-top:2px">{{planPrompt}}</div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+          <sc-for list="{{dayChips}}" as="c" hint-placeholder-count="3">
+            <button onClick="{{c.pick}}" disabled="{{c.closed}}" aria-pressed="{{c.on}}" style="height:56px;border-radius:12px;background:{{c.bg}};color:{{c.fg}};border:1px solid {{c.bd}};opacity:{{c.op}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
+              <span style="font-size:14px;font-weight:700">{{c.label}}</span><span style="font-size:11px;font-weight:600">{{c.sub}}</span>
+            </button>
+          </sc-for>
+        </div>
+        <sc-if value="{{showLater}}" hint-placeholder-val="{{false}}">
+          <div style="font-size:12px;color:{{t.muted}}">Pick a day, up to a week ahead</div>
+          <div class="ct-scroll" style="display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:0 16px">
+            <sc-for list="{{laterChips}}" as="c" hint-placeholder-count="6">
+              <button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="flex:none;width:64px;height:64px;border-radius:12px;background:{{c.bg}};color:{{c.fg}};border:1px solid {{c.bd}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px">
+                <span style="font-size:11px;font-weight:700;text-transform:uppercase">{{c.wd}}</span><span style="font-family:Poppins,sans-serif;font-size:20px;font-weight:800;line-height:1.1">{{c.dn}}</span><span style="font-size:10px;font-weight:600">{{c.mo}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px">
+          <label for="ct-time" style="font-family:Poppins,sans-serif;font-size:28px;font-weight:800">{{slideLabel}}</label>
+          <span style="font-size:12px;color:{{t.muted}}">Open {{dayHours}}</span>
+        </div>
+        <input id="ct-time" type="range" min="{{slideMin}}" max="{{slideMax}}" step="15" value="{{slideVal}}" onChange="{{onSlide}}" aria-valuetext="{{slideLabel}}" style="width:100%;height:32px;margin:0;accent-color:#86B6DF">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:{{t.muted}}"><span>{{slideMinLabel}}</span><span>Last arrival {{slideMaxLabel}}</span></div>
+        <button onClick="{{savePlan}}" style="height:48px;border-radius:14px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};font-weight:700;font-size:15px">Share my plan · {{planBtnText}}</button>
+      </sc-if>
+    </sc-if>
+  </div>
+  <section style="display:flex;flex-direction:column;gap:4px">
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="width:8px;height:8px;border-radius:50%;background:#34D399"></span>
+      <h2 style="margin:0;font-size:17px;font-weight:600">Here now</h2>
+      <span style="font-size:14px;color:{{t.muted}}">{{hereShown}}</span>
+    </div>
+    <div style="font-size:12px;color:{{t.muted}};margin-bottom:6px">Check-ins end automatically after 5 hours</div>
+    <sc-for list="{{hereList}}" as="p" hint-placeholder-count="4">
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid {{t.surf2}}">
+        <span style="width:42px;height:42px;border-radius:50%;background:{{p.color}};color:#0E1A2F;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">{{p.initials}}</span>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:6px;font-weight:600;font-size:15px">{{p.name}}<sc-if value="{{p.friend}}" hint-placeholder-val="{{false}}"><span style="font-size:11px;font-weight:600;color:{{t.accText}};background:{{t.accTint}};border-radius:6px;padding:2px 6px">Friend</span></sc-if></div>
+          <div style="font-size:13px;color:{{t.muted}};margin-top:2px">{{p.detail}}</div>
+        </div>
+      </div>
+    </sc-for>
+    <sc-if value="{{hereEmpty}}" hint-placeholder-val="{{false}}">
+      <div style="font-size:14px;color:{{t.muted}};padding:12px 0">{{hereNone}}</div>
+    </sc-if>
+  </section>
+  <section style="display:flex;flex-direction:column;gap:4px">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C98E4E" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <h2 style="margin:0;font-size:17px;font-weight:600">Heading in</h2>
+      <span style="font-size:14px;color:{{t.muted}}">{{goingShown}}</span>
+    </div>
+    <sc-for list="{{goingList}}" as="p" hint-placeholder-count="4">
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid {{t.surf2}}">
+        <span style="width:42px;height:42px;border-radius:50%;background:{{p.color}};color:#0E1A2F;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">{{p.initials}}</span>
+        <div style="flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-weight:600;font-size:15px">{{p.name}}<sc-if value="{{p.friend}}" hint-placeholder-val="{{false}}"><span style="font-size:11px;font-weight:600;color:{{t.accText}};background:{{t.accTint}};border-radius:6px;padding:2px 6px">Friend</span></sc-if></div>
+        <span style="font-family:Poppins,sans-serif;font-size:14px;font-weight:600;background:{{t.surf2}};border:1px solid {{t.line}};border-radius:999px;padding:6px 10px">{{p.time}}</span>
+      </div>
+    </sc-for>
+    <sc-if value="{{goingEmpty}}" hint-placeholder-val="{{false}}">
+      <div style="font-size:14px;color:{{t.muted}};padding:12px 0">{{goingNone}}</div>
+    </sc-if>
+  </section>
+</div>
+</sc-if>
+
+<!-- ROUTES: PICK A WALL -->
+<sc-if value="{{isWalls}}" hint-placeholder-val="{{false}}">
+<div class="ct-scroll" style="height:calc(var(--vh,1vh)*100 - 76px - env(safe-area-inset-bottom));overflow-y:auto;box-sizing:border-box;padding:20px 20px 28px;display:flex;flex-direction:column;gap:14px">
+  <header style="display:flex;align-items:flex-end;justify-content:space-between">
+    <div>
+      <h1 style="margin:0;font-family:Poppins,sans-serif;font-size:30px;line-height:1.05;font-weight:800;text-transform:uppercase;letter-spacing:-0.01em">The walls</h1>
+      <div style="font-family:Caveat,cursive;font-size:22px;font-weight:700;color:{{t.accText}};margin-top:2px">pick one to see its climbs →</div>
+    </div>
+    <button aria-label="Post a video" onClick="{{goUpload}}" style="width:44px;height:44px;border-radius:12px;border:none;background:#E6CCAA;color:#0E1A2F;display:flex;align-items:center;justify-content:center">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </header>
+  <button onClick="{{gymWall.pick}}" style="position:relative;height:150px;border-radius:20px;overflow:hidden;padding:0;border:none;color:#FBF4E9;text-align:left;flex:none;width:100%">
+    <svg aria-hidden="true" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%"><rect width="200" height="150" fill="#D9A465"/><polygon points="0,0 88,0 66,150 0,150" fill="#E9BE83"/><polygon points="88,0 152,0 128,150 66,150" fill="#C98E4E"/><polygon points="152,0 200,0 200,150 128,150" fill="#E0B073"/><path d="M88 0L66 150M152 0L128 150" stroke="#B47B3E" stroke-width="1"/><ellipse cx="28" cy="30" rx="7" ry="5.6" fill="#E63B2E"/><ellipse cx="62" cy="58" rx="9" ry="7.2" fill="#2F80ED"/><ellipse cx="40" cy="96" rx="8" ry="6.4" fill="#1FA34A"/><ellipse cx="98" cy="24" rx="6" ry="4.8" fill="#F7C72B"/><ellipse cx="118" cy="70" rx="10" ry="8.0" fill="#F06BA8"/><ellipse cx="84" cy="108" rx="7" ry="5.6" fill="#7B4FC9"/><ellipse cx="150" cy="40" rx="8" ry="6.4" fill="#F4F1EA"/><ellipse cx="170" cy="86" rx="9" ry="7.2" fill="#E63B2E"/><ellipse cx="140" cy="112" rx="6" ry="4.8" fill="#2F80ED"/><rect y="132" width="200" height="18" fill="#14213D"/></svg><sc-if value="{{hasGymPhoto}}" hint-placeholder-val="{{false}}"><img src="{{gymPhoto}}" alt="" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover"></sc-if>
+    <span style="position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(180deg,rgba(14,26,46,0) 35%,rgba(14,26,46,0.85) 100%)"></span>
+    <span style="position:absolute;left:16px;right:16px;bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;color:#FFFFFF;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000">
+      <span style="display:flex;flex-direction:column"><span style="font-family:Poppins,sans-serif;font-size:26px;font-weight:800;text-transform:uppercase;line-height:1">Gym</span><span style="font-size:13px;font-weight:600;margin-top:4px">Every wall at Las Rocas</span></span>
+      <span style="font-size:13px;font-weight:700;background:rgba(14,26,46,0.85);border-radius:999px;padding:5px 10px">{{gymWall.countLabel}}</span>
+    </span>
+  </button>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+    <sc-for list="{{walls}}" as="w" hint-placeholder-count="6">
+      <button onClick="{{w.pick}}" style="position:relative;height:150px;border-radius:18px;overflow:hidden;padding:0;border:none;color:#FBF4E9;text-align:left">
+        <svg aria-hidden="true" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;transform:{{w.flip}}"><rect width="200" height="150" fill="#D9A465"/><polygon points="0,0 88,0 66,150 0,150" fill="#E9BE83"/><polygon points="88,0 152,0 128,150 66,150" fill="#C98E4E"/><polygon points="152,0 200,0 200,150 128,150" fill="#E0B073"/><path d="M88 0L66 150M152 0L128 150" stroke="#B47B3E" stroke-width="1"/><ellipse cx="28" cy="30" rx="7" ry="5.6" fill="{{w.h1}}"/><ellipse cx="62" cy="58" rx="9" ry="7.2" fill="{{w.h2}}"/><ellipse cx="40" cy="96" rx="8" ry="6.4" fill="{{w.h3}}"/><ellipse cx="98" cy="24" rx="6" ry="4.8" fill="{{w.h1}}"/><ellipse cx="118" cy="70" rx="10" ry="8.0" fill="{{w.h2}}"/><ellipse cx="84" cy="108" rx="7" ry="5.6" fill="{{w.h3}}"/><ellipse cx="150" cy="40" rx="8" ry="6.4" fill="{{w.h1}}"/><ellipse cx="170" cy="86" rx="9" ry="7.2" fill="{{w.h2}}"/><ellipse cx="140" cy="112" rx="6" ry="4.8" fill="{{w.h3}}"/><rect y="132" width="200" height="18" fill="#14213D"/></svg><sc-if value="{{w.hasPhoto}}" hint-placeholder-val="{{false}}"><img src="{{w.photo}}" alt="" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover"></sc-if>
+        <span style="position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(180deg,rgba(14,26,46,0) 30%,rgba(14,26,46,0.88) 100%)"></span>
+        <span style="position:absolute;left:12px;right:12px;bottom:10px;display:flex;flex-direction:column;gap:3px;color:#FFFFFF;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000">
+          <span style="font-family:Poppins,sans-serif;font-size:16px;font-weight:800;text-transform:uppercase;line-height:1.1">{{w.label}}</span>
+          <span style="font-size:12px;font-weight:600;">{{w.countLabel}}</span>
+        </span>
+      </button>
+    </sc-for>
+  </div>
+</div>
+</sc-if>
+
+<!-- ROUTES: ONE WALL'S CLIMBS -->
+<sc-if value="{{isRoutes}}" hint-placeholder-val="{{false}}">
+<div class="ct-scroll" style="height:calc(var(--vh,1vh)*100 - 76px - env(safe-area-inset-bottom));overflow-y:auto;box-sizing:border-box;padding:0 20px 28px;display:flex;flex-direction:column;gap:14px">
+  <div style="position:relative;height:150px;margin:0 -20px;flex:none;overflow:hidden">
+    <svg aria-hidden="true" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;transform:{{hero.flip}}"><rect width="200" height="150" fill="#D9A465"/><polygon points="0,0 88,0 66,150 0,150" fill="#E9BE83"/><polygon points="88,0 152,0 128,150 66,150" fill="#C98E4E"/><polygon points="152,0 200,0 200,150 128,150" fill="#E0B073"/><path d="M88 0L66 150M152 0L128 150" stroke="#B47B3E" stroke-width="1"/><ellipse cx="28" cy="30" rx="7" ry="5.6" fill="{{hero.h1}}"/><ellipse cx="62" cy="58" rx="9" ry="7.2" fill="{{hero.h2}}"/><ellipse cx="40" cy="96" rx="8" ry="6.4" fill="{{hero.h3}}"/><ellipse cx="98" cy="24" rx="6" ry="4.8" fill="{{hero.h1}}"/><ellipse cx="118" cy="70" rx="10" ry="8.0" fill="{{hero.h2}}"/><ellipse cx="84" cy="108" rx="7" ry="5.6" fill="{{hero.h3}}"/><ellipse cx="150" cy="40" rx="8" ry="6.4" fill="{{hero.h1}}"/><ellipse cx="170" cy="86" rx="9" ry="7.2" fill="{{hero.h2}}"/><ellipse cx="140" cy="112" rx="6" ry="4.8" fill="{{hero.h3}}"/><rect y="132" width="200" height="18" fill="#14213D"/></svg><sc-if value="{{hero.hasPhoto}}" hint-placeholder-val="{{false}}"><img src="{{hero.photo}}" alt="" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover"></sc-if>
+    <span style="position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(180deg,rgba(14,26,46,0.35) 0%,rgba(14,26,46,0.1) 40%,rgba(14,26,46,0.95) 100%)"></span>
+    <button aria-label="Back to walls" onClick="{{goWalls}}" style="position:absolute;left:12px;top:12px;width:44px;height:44px;border-radius:50%;border:none;background:rgba(14,26,46,0.8);color:#FBF4E9;display:flex;align-items:center;justify-content:center">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div style="position:absolute;left:20px;right:20px;bottom:12px;color:#FFFFFF;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000">
+      <h1 style="margin:0;font-family:Poppins,sans-serif;font-size:28px;line-height:1.05;font-weight:800;text-transform:uppercase;letter-spacing:-0.01em">{{wallName}}</h1>
+      <div style="font-size:13px;;margin-top:2px">{{wallSub}}</div>
+    </div>
+  </div>
+  <div role="group" aria-label="Which climbs to show" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:{{t.surf}};border:1px solid {{t.line}};border-radius:14px;padding:4px;flex:none">
+    <sc-for list="{{filterChips}}" as="c" hint-placeholder-count="3">
+      <button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height:40px;border:none;border-radius:10px;font-size:14px;font-weight:600;background:{{c.segBg}};color:{{c.segFg}};display:flex;align-items:center;justify-content:center;gap:6px"><span style="width:7px;height:7px;border-radius:50%;background:{{c.dot}}"></span>{{c.label}}</button>
+    </sc-for>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:{{t.muted}}">Sort by</div>
+    <div style="display:flex;gap:8px">
+      <sc-for list="{{sortChips}}" as="c" hint-placeholder-count="3">
+        <button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height:38px;padding:0 12px;border-radius:999px;font-size:14px;font-weight:600;background:{{c.bg}};color:{{c.fg}};border:1px solid {{c.bd}};display:flex;align-items:center;gap:6px;white-space:nowrap">{{c.label}}<sc-if value="{{c.hasArrow}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="transform:{{c.arrowRot}}"><path d="M12 5v14M6 13l6 6 6-6"/></svg></sc-if></button>
+      </sc-for>
+    </div>
+    <sc-if value="{{isGradeSort}}" hint-placeholder-val="{{false}}">
+      <div style="font-size:12px;color:{{t.muted}}">Sorted by gym grade, {{gradeDirText}}. Tap Grade again to flip.</div>
+    </sc-if>
+  </div>
+  <sc-for list="{{routeList}}" as="r" hint-placeholder-count="3">
+    <button onClick="{{r.open}}" style="flex:none;display:flex;flex-direction:column;background:{{t.surf}};border:1px solid {{t.line}};border-radius:18px;padding:0;overflow:hidden;color:inherit;text-align:left;width:100%">
+      <div style="height:190px;width:100%;position:relative;overflow:hidden;background:#14213D;display:flex;justify-content:center">
+        <div style="position:relative;height:190px;width:{{r.thumbW}};max-width:100%;flex:none">
+        <sc-if value="{{r.noPhoto}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" viewBox="0 0 200 150" preserveAspectRatio="none" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%"><rect width="200" height="150" fill="#D9A465"/><polygon points="0,0 88,0 66,150 0,150" fill="#E9BE83"/><polygon points="88,0 152,0 128,150 66,150" fill="#C98E4E"/><polygon points="152,0 200,0 200,150 128,150" fill="#E0B073"/><path d="M88 0L66 150M152 0L128 150M0 70L200 64" stroke="#B47B3E" stroke-width="0.8"/><rect y="138" width="200" height="12" fill="#14213D"/></svg></sc-if>
+        <sc-if value="{{r.hasPhoto}}" hint-placeholder-val="{{false}}"><img src="{{r.photo}}" alt="" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:fill;display:block"></sc-if>
+        <sc-for list="{{r.thumbHolds}}" as="h" hint-placeholder-count="12">
+          <span style="position:absolute;left:{{h.left}};top:{{h.top}};width:32px;height:32px;margin:-16px 0 0 -16px;display:flex;align-items:center;justify-content:center;opacity:{{h.op}}">
+            <span style="width:{{h.w}};height:{{h.h}};border-radius:45%;background:{{h.color}};transform:rotate({{h.rot}});box-shadow:{{h.ring}}"></span>
+            <sc-if value="{{h.hasTag}}" hint-placeholder-val="{{false}}"><span style="position:absolute;bottom:27px;left:50%;transform:translateX(-50%);background:{{h.tagBg}};color:#FFFFFF;font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px;white-space:nowrap">{{h.tag}}</span></sc-if>
+          </span>
+        </sc-for>
+        <sc-if value="{{r.noMap}}" hint-placeholder-val="{{false}}"><span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(14,26,46,0.8);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;white-space:nowrap;color:#FFFFFF;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000">No holds marked</span></sc-if>
+        </div>
+        <span style="position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:6px;background:#0E1A2F;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600;color:#FFFFFF;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000"><span style="width:8px;height:8px;border-radius:50%;background:{{r.statusColor}}"></span>{{r.statusLabel}}</span>
+        <span style="position:absolute;right:12px;top:12px;display:flex;align-items:center;gap:6px;background:#0E1A2F;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600;color:#FFFFFF;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>{{r.videoCountLabel}}
+        </span>
+        
+        
+      </div>
+      <div style="padding:14px 14px 16px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+          <div style="min-width:0">
+            <div style="font-family:Poppins,sans-serif;font-weight:700;font-size:17px">{{r.name}}</div>
+            <div style="font-size:13px;color:{{t.muted}};margin-top:2px">{{r.wall}} · {{r.updatedLabel}}</div>
+          </div>
+          <span style="font-family:Poppins,sans-serif;font-weight:800;font-size:15px;background:{{t.text}};color:{{t.bg}};border-radius:8px;padding:4px 8px;flex:none">{{r.gymLabel}}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;font-size:13px;color:{{t.muted}}">
+          <div style="display:flex">
+            <sc-for list="{{r.stack}}" as="p" hint-placeholder-count="2">
+              <span style="width:24px;height:24px;border-radius:50%;background:{{p.color}};color:#0E1A2F;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid {{t.surf}};margin-left:{{p.ml}}">{{p.initials}}</span>
+            </sc-for>
+          </div>
+          <span>Suggested <strong style="color:{{t.accText}};font-weight:700">{{r.sugLabel}}</strong></span>
+          <span style="display:flex;align-items:center;gap:4px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>{{r.sendsLabel}}</span>
+          <span style="display:flex;align-items:center;gap:4px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg>{{r.likes}}</span>
+        </div>
+      </div>
+    </button>
+  </sc-for>
+  <sc-if value="{{routesEmpty}}" hint-placeholder-val="{{false}}">
+    <div style="font-size:14px;color:{{t.muted}};padding:24px 0;text-align:center">{{emptyText}}</div>
+  </sc-if>
+</div>
+</sc-if>
+
+<!-- ROUTE DETAIL -->
+<sc-if value="{{isRoute}}" hint-placeholder-val="{{false}}">
+<div class="ct-scroll" style="height:calc(var(--vh,1vh)*100 - 76px - env(safe-area-inset-bottom));overflow-y:auto;box-sizing:border-box;padding:12px 16px 28px;display:flex;flex-direction:column;gap:16px">
+  <header style="display:flex;align-items:center;justify-content:space-between">
+    <button aria-label="Back to climbs" onClick="{{goRoutes}}" style="width:44px;height:44px;margin-left:-8px;border:none;background:none;color:{{t.text}};display:flex;align-items:center;justify-content:center">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <span style="display:flex;align-items:center;gap:6px;background:{{t.surf}};border:1px solid {{t.line}};border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600"><span style="width:9px;height:9px;border-radius:50%;background:{{d.statusColor}}"></span>{{d.statusLabel}}</span>
+  </header>
+  <div>
+    <h1 style="margin:0;font-family:Poppins,sans-serif;font-size:26px;font-weight:800;text-transform:uppercase;letter-spacing:-0.01em">{{d.name}}</h1>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+      <div style="flex:1;font-size:14px;color:{{t.muted}}">{{d.wall}} · first posted {{d.firstLabel}}</div>
+      <button onClick="{{shareClimb}}" style="height:36px;padding:0 12px;border-radius:999px;border:1px solid {{t.line2}};background:{{t.surf}};color:{{t.text}};font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;flex:none"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M4 5h16v11H9l-5 4z"/></svg>Share to chat</button>
+    </div>
+    <sc-if value="{{d.spray}}" hint-placeholder-val="{{false}}">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
+        <span style="font-size:12px;font-weight:700;background:#E6CCAA;color:#0E1A2F;border-radius:999px;padding:4px 10px">Spray route</span>
+        <span style="font-size:12px;font-weight:600;background:{{t.surf2}};border:1px solid {{t.line}};border-radius:999px;padding:4px 10px">{{d.feet}}</span>
+        <span style="font-size:12px;font-weight:600;background:{{t.surf2}};border:1px solid {{t.line}};border-radius:999px;padding:4px 10px">{{d.matchLabel}}</span>
+      </div>
+    </sc-if>
+  </div>
+  <section style="display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <h2 style="margin:0;font-size:16px;font-weight:600">The route</h2>
+      <span style="font-size:12px;color:{{t.muted}}">{{d.mapSummary}}</span>
+    </div>
+    <div style="position:relative;width:100%;padding-top:{{d.mapPad}};border-radius:20px;overflow:hidden;flex:none;background:#14213D">
+    <sc-if value="{{d.noPhoto}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" viewBox="0 0 200 150" preserveAspectRatio="none" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%"><rect width="200" height="150" fill="#D9A465"/><polygon points="0,0 88,0 66,150 0,150" fill="#E9BE83"/><polygon points="88,0 152,0 128,150 66,150" fill="#C98E4E"/><polygon points="152,0 200,0 200,150 128,150" fill="#E0B073"/><path d="M88 0L66 150M152 0L128 150M0 70L200 64" stroke="#B47B3E" stroke-width="0.8"/><rect y="138" width="200" height="12" fill="#14213D"/></svg></sc-if><sc-if value="{{d.hasPhoto}}" hint-placeholder-val="{{false}}"><img src="{{d.photo}}" alt="The wall with this route" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:fill;display:block"></sc-if><sc-for list="{{d.mapHolds}}" as="h" hint-placeholder-count="12">
+      <span style="position:absolute;left:{{h.left}};top:{{h.top}};width:32px;height:32px;margin:-16px 0 0 -16px;display:flex;align-items:center;justify-content:center;opacity:{{h.op}}">
+        <span style="width:{{h.w}};height:{{h.h}};border-radius:45%;background:{{h.color}};transform:rotate({{h.rot}});box-shadow:{{h.ring}}"></span>
+        <sc-if value="{{h.hasTag}}" hint-placeholder-val="{{false}}"><span style="position:absolute;bottom:27px;left:50%;transform:translateX(-50%);background:{{h.tagBg}};color:#FFFFFF;font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px;white-space:nowrap">{{h.tag}}</span></sc-if>
+      </span>
+    </sc-for>
+    <sc-if value="{{d.noMap}}" hint-placeholder-val="{{false}}"><span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(14,26,46,0.8);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;white-space:nowrap;color:#FFFFFF;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000">No holds marked</span></sc-if>
+    </div>
+  </section>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+    <div style="background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:14px">
+      <div style="font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:{{t.muted}}">Gym grade</div>
+      <div style="font-family:Poppins,sans-serif;font-size:32px;font-weight:700;margin-top:4px">{{d.gymLabel}}</div>
+      <div style="font-size:12px;color:{{t.muted}}">Set by the gym</div>
+    </div>
+    <div style="background:{{t.surf}};border:1px solid {{t.accLine}};border-radius:16px;padding:14px">
+      <div style="font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:{{t.accText}}">Suggested</div>
+      <div style="font-family:Poppins,sans-serif;font-size:32px;font-weight:700;margin-top:4px;color:{{t.accText}}">{{d.sugLabel}}</div>
+      <div style="font-size:12px;color:{{t.muted}}">From {{d.sendsLabel}}</div>
+    </div>
+  </div>
+  <section style="display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="margin:0;font-size:16px;font-weight:600">Sends · {{d.sends}}</h2>
+      <span style="font-size:12px;color:{{t.muted}}">First poster's grade counts 2×</span>
+    </div>
+    <sc-if value="{{hasMyLog}}" hint-placeholder-val="{{false}}">
+      <div style="display:flex;align-items:center;gap:12px;background:{{t.okTint}};border:1px solid {{t.okLine}};border-radius:16px;padding:12px 14px">
+        <span style="width:36px;height:36px;border-radius:50%;background:#34D399;color:#0E1A2F;display:flex;align-items:center;justify-content:center;flex:none">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>
+        </span>
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:600;font-size:15px">You sent it</div>
+          <div style="font-size:13px;color:{{t.okText}};margin-top:2px">{{myLogText}}</div>
+        </div>
+        <button onClick="{{openLog}}" style="height:40px;padding:0 12px;border-radius:10px;border:1px solid {{t.okLine}};background:transparent;color:{{t.text}};font-weight:600;font-size:13px;flex:none">Edit</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{noMyLog}}" hint-placeholder-val="{{true}}">
+      <button onClick="{{openLog}}" style="height:52px;border-radius:14px;border:none;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Log climb
+      </button>
+    </sc-if>
+    <sc-for list="{{d.recentLogs}}" as="l" hint-placeholder-count="4">
+      <div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid {{t.surf2}}">
+        <span style="width:36px;height:36px;border-radius:50%;background:{{l.color}};color:#0E1A2F;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">{{l.initials}}</span>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600">{{l.name}}<sc-if value="{{l.uploader}}" hint-placeholder-val="{{false}}"><span style="font-size:11px;font-weight:600;color:{{t.accText}};background:{{t.accTint}};border-radius:6px;padding:2px 6px">First poster</span></sc-if></div>
+          <div style="font-size:12px;color:{{t.muted}};margin-top:2px">{{l.attLabel}} · {{l.agoLabel}}</div>
+        </div>
+        <span style="font-family:Poppins,sans-serif;font-weight:700;font-size:14px;background:{{t.surf2}};border:1px solid {{t.line}};border-radius:8px;padding:4px 8px">{{l.gradeLabel}}</span>
+        <sc-if value="{{l.hasVid}}" hint-placeholder-val="{{false}}">
+          <button onClick="{{l.openVid}}" aria-label="{{l.vidLabel}}" style="width:44px;height:44px;border-radius:12px;border:1px solid #D4B48B;background:#E6CCAA;color:#0E1A2F;display:flex;align-items:center;justify-content:center;flex:none">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>
+          </button>
+        </sc-if>
+      </div>
+    </sc-for>
+  </section>
+  <sc-if value="{{isAdmin}}" hint-placeholder-val="{{false}}">
+    <div style="background:{{t.surf}};border:1.5px dashed #C98E4E;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px">
+      <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:{{t.accText}}">Admin</div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+        <button onClick="{{ownerToggle}}" style="height:44px;border-radius:12px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px"><span style="width:8px;height:8px;border-radius:50%;background:{{ownerDot}}"></span>{{ownerToggleLabel}}</button>
+        <button onClick="{{askDelete}}" style="height:44px;border-radius:12px;border:1px solid {{t.badLine}};background:{{t.badTint}};color:{{t.badText}};font-weight:600;font-size:14px">Remove climb</button>
+      </div>
+      <sc-if value="{{confirmDelete}}" hint-placeholder-val="{{false}}">
+        <div role="alert" style="display:flex;align-items:center;gap:8px;background:{{t.badTint}};border-radius:12px;padding:10px 12px">
+          <span style="flex:1;font-size:13px;color:{{t.badText}}">Remove {{d.name}} and all its videos for everyone? This can't be undone.</span>
+          <button onClick="{{cancelDelete}}" style="height:40px;padding:0 10px;border-radius:10px;border:1px solid {{t.line2}};background:{{t.surf}};color:{{t.text}};font-weight:600;font-size:13px">Keep</button>
+          <button onClick="{{doDelete}}" style="height:40px;padding:0 10px;border-radius:10px;border:none;background:#DC2626;color:#FFFFFF;font-weight:700;font-size:13px">Remove</button>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+  <sc-if value="{{d.mine}}" hint-placeholder-val="{{false}}">
+    <div style="background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:14px;display:flex;align-items:center;gap:12px">
+      <div style="flex:1">
+        <div style="font-weight:600;font-size:15px">You posted this climb</div>
+        <div style="font-size:13px;color:{{t.muted}};margin-top:2px">Update the status when it's reset</div>
+      </div>
+      <button onClick="{{ownerToggle}}" style="height:44px;padding:0 12px;border-radius:12px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px;flex:none"><span style="width:8px;height:8px;border-radius:50%;background:{{ownerDot}}"></span>{{ownerToggleLabel}}</button>
+    </div>
+  </sc-if>
+  <sc-if value="{{d.notMine}}" hint-placeholder-val="{{true}}">
+    <div style="background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:600;font-size:15px">Is this climb gone?</div>
+        <span style="font-size:13px;color:{{t.muted}}">{{d.down}} of 5 votes</span>
+      </div>
+      <div style="height:6px;border-radius:3px;background:{{t.line}}"><div style="height:6px;border-radius:3px;background:#F87171;width:{{downPct}}"></div></div>
+      <div style="font-size:13px;color:{{t.muted}}">{{downHelp}}</div>
+      <button onClick="{{voteDown}}" aria-pressed="{{d.iDown}}" style="height:46px;border-radius:12px;border:1px solid {{downBd}};background:{{downBg}};color:{{downFg}};font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>{{downBtnLabel}}
+      </button>
+    </div>
+  </sc-if>
+  <section style="display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <h2 style="margin:0;font-size:16px;font-weight:600">Beta videos · {{d.videoCount}}</h2>
+      <span style="font-size:12px;color:{{t.muted}}">Tap one to watch</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+      <sc-for list="{{vidGrid}}" as="g" hint-placeholder-count="2">
+        <button onClick="{{g.open}}" aria-label="{{g.aria}}" style="position:relative;height:210px;border-radius:16px;overflow:hidden;padding:0;border:none;color:#FBF4E9;text-align:left">
+          <video src="{{g.thumb}}" muted="{{true}}" playsinline="{{true}}" preload="metadata" aria-hidden="true" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover;pointer-events:none;background:#14213D"></video>
+          <span style="position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(180deg,rgba(14,26,46,0) 45%,rgba(14,26,46,0.88) 100%)"></span>
+          <span style="position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:rgba(14,26,46,0.75);display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+          <span style="position:absolute;right:8px;top:8px;background:rgba(14,26,46,0.8);border-radius:6px;padding:2px 6px;font-size:11px;font-weight:600;color:#FFFFFF;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000">{{g.dur}}</span>
+          <span style="position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-direction:column;gap:4px;color:#FFFFFF;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000">
+            <span style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600"><span style="width:22px;height:22px;border-radius:50%;background:{{g.color}};color:#0E1A2F;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">{{g.initials}}</span>{{g.byLabel}}</span>
+            <span style="display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600">
+              <span style="display:flex;align-items:center;gap:3px"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg>{{g.likes}}</span>
+              <span style="display:flex;align-items:center;gap:3px"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>{{g.commentCount}}</span>
+              <span style="font-weight:500">{{g.agoLabel}}</span>
+            </span>
+          </span>
+        </button>
+      </sc-for>
+    </div>
+    <sc-if value="{{noVideos}}" hint-placeholder-val="{{false}}"><div style="font-size:14px;color:{{t.muted}}">No videos yet. Log your send with a video to add one.</div></sc-if>
+  </section>
+</div>
+</sc-if>
+
+<!-- UPLOAD STEP 1: CHECK RECENT CLIMBS -->
+<sc-if value="{{isUploadPick}}" hint-placeholder-val="{{false}}">
+<div class="ct-scroll" style="height:calc(var(--vh,1vh)*100 - 76px - env(safe-area-inset-bottom));overflow-y:auto;box-sizing:border-box;padding:20px 20px 28px;display:flex;flex-direction:column;gap:16px">
+  <header>
+    <div style="font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.accText}}">Step 1 of 2</div>
+    <h1 style="margin:4px 0 0;font-family:Poppins,sans-serif;font-size:28px;line-height:1.15;font-weight:800;text-transform:uppercase;letter-spacing:-0.01em">Is your climb already up?</h1>
+    <p style="margin:8px 0 0;font-size:14px;color:{{t.muted}};line-height:1.45">These are the most recent climbs at Las Rocas. If yours is here, add your video to it so all the beta stays in one place.</p>
+  </header>
+  <div style="display:flex;flex-wrap:wrap;gap:8px">
+    <sc-for list="{{pickColorChips}}" as="c" hint-placeholder-count="7">
+      <button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height:38px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;background:{{c.bg}};color:{{c.fg}};border:1px solid {{c.bd}};display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:{{c.dot}}"></span>{{c.label}}</button>
+    </sc-for>
+  </div>
+  <sc-for list="{{pickList}}" as="r" hint-placeholder-count="4">
+    <div style="display:flex;align-items:center;gap:12px;background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:10px">
+      <div style="width:56px;height:56px;border-radius:12px;position:relative;overflow:hidden;flex:none"><svg aria-hidden="true" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%"><rect width="200" height="150" fill="#D9A465"/><polygon points="0,0 88,0 66,150 0,150" fill="#E9BE83"/><polygon points="88,0 152,0 128,150 66,150" fill="#C98E4E"/><polygon points="152,0 200,0 200,150 128,150" fill="#E0B073"/><path d="M88 0L66 150M152 0L128 150" stroke="#B47B3E" stroke-width="1"/><ellipse cx="28" cy="30" rx="7" ry="5.6" fill="{{r.color}}"/><ellipse cx="62" cy="58" rx="9" ry="7.2" fill="{{r.color}}"/><ellipse cx="40" cy="96" rx="8" ry="6.4" fill="{{r.color}}"/><ellipse cx="98" cy="24" rx="6" ry="4.8" fill="{{r.color}}"/><ellipse cx="118" cy="70" rx="10" ry="8.0" fill="{{r.color}}"/><ellipse cx="84" cy="108" rx="7" ry="5.6" fill="{{r.color}}"/><ellipse cx="150" cy="40" rx="8" ry="6.4" fill="{{r.color}}"/><ellipse cx="170" cy="86" rx="9" ry="7.2" fill="{{r.color}}"/><ellipse cx="140" cy="112" rx="6" ry="4.8" fill="{{r.color}}"/><rect y="132" width="200" height="18" fill="#14213D"/></svg></div>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:600;font-size:15px">{{r.name}} <span style="font-family:Poppins,sans-serif;font-size:13px;color:{{t.muted}}">{{r.gymLabel}}</span></div>
+        <div style="font-size:12px;color:{{t.muted}};margin-top:2px">{{r.wall}} · {{r.videoCountLabel}} · {{r.updatedLabel}}</div>
+      </div>
+      <button onClick="{{r.addTo}}" style="height:40px;padding:0 12px;border-radius:10px;border:1px solid {{t.accLine}};background:{{t.accTint}};color:{{t.accText}};font-weight:600;font-size:13px;flex:none">Add mine</button>
+    </div>
+  </sc-for>
+  <sc-if value="{{pickEmpty}}" hint-placeholder-val="{{false}}">
+    <div style="font-size:14px;color:{{t.muted}};padding:8px 0">{{pickEmptyText}}</div>
+  </sc-if>
+  <div style="display:flex;align-items:center;gap:12px;color:{{t.muted}};font-size:13px"><span style="flex:1;height:1px;background:{{t.line}}"></span>Not on the list?<span style="flex:1;height:1px;background:{{t.line}}"></span></div>
+  <button onClick="{{newClimb}}" style="height:52px;border-radius:14px;border:none;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:16px;flex:none">It's a new climb</button>
+</div>
+</sc-if>
+
+<!-- UPLOAD STEP 2: FORM -->
+<sc-if value="{{isUploadForm}}" hint-placeholder-val="{{false}}">
+<div class="ct-scroll" style="height:calc(var(--vh,1vh)*100 - 76px - env(safe-area-inset-bottom));overflow-y:auto;box-sizing:border-box;padding:12px 20px 28px;display:flex;flex-direction:column;gap:18px">
+  <header style="display:flex;align-items:center;gap:6px">
+    <button aria-label="Back to recent climbs" onClick="{{backToPick}}" style="width:44px;height:44px;margin-left:-12px;border:none;background:none;color:{{t.text}};display:flex;align-items:center;justify-content:center">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div>
+      <div style="font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.accText}}">Step 2 of 2</div>
+      <h1 style="margin:0;font-family:Poppins,sans-serif;font-size:24px;font-weight:800;text-transform:uppercase;letter-spacing:-0.01em">{{formTitle}}</h1>
+    </div>
+  </header>
+  <sc-if value="{{hasTarget}}" hint-placeholder-val="{{false}}">
+    <div style="display:flex;align-items:center;gap:12px;background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:10px">
+      <div style="width:52px;height:52px;border-radius:12px;position:relative;overflow:hidden;flex:none"><svg aria-hidden="true" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%"><rect width="200" height="150" fill="#D9A465"/><polygon points="0,0 88,0 66,150 0,150" fill="#E9BE83"/><polygon points="88,0 152,0 128,150 66,150" fill="#C98E4E"/><polygon points="152,0 200,0 200,150 128,150" fill="#E0B073"/><path d="M88 0L66 150M152 0L128 150" stroke="#B47B3E" stroke-width="1"/><ellipse cx="28" cy="30" rx="7" ry="5.6" fill="{{tg.color}}"/><ellipse cx="62" cy="58" rx="9" ry="7.2" fill="{{tg.color}}"/><ellipse cx="40" cy="96" rx="8" ry="6.4" fill="{{tg.color}}"/><ellipse cx="98" cy="24" rx="6" ry="4.8" fill="{{tg.color}}"/><ellipse cx="118" cy="70" rx="10" ry="8.0" fill="{{tg.color}}"/><ellipse cx="84" cy="108" rx="7" ry="5.6" fill="{{tg.color}}"/><ellipse cx="150" cy="40" rx="8" ry="6.4" fill="{{tg.color}}"/><ellipse cx="170" cy="86" rx="9" ry="7.2" fill="{{tg.color}}"/><ellipse cx="140" cy="112" rx="6" ry="4.8" fill="{{tg.color}}"/><rect y="132" width="200" height="18" fill="#14213D"/></svg></div>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:600;font-size:15px">{{tg.name}}</div>
+        <div style="font-size:12px;color:{{t.muted}};margin-top:2px">{{tg.wall}} · gym grade {{tg.gymLabel}} · {{tg.videoCountLabel}} already</div>
+      </div>
+    </div>
+  </sc-if>
+  <label style="height:140px;border-radius:18px;border:1.5px dashed {{vidBd}};background:{{t.surf}};color:{{t.text}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;flex:none;cursor:pointer;position:relative;box-sizing:border-box">
+    <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="{{vidIcon}}" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>
+    <span style="font-weight:600;font-size:15px">{{vidTitle}}</span>
+    <span style="font-size:13px;color:{{t.muted}}">{{vidSub}}</span>
+  <input type="file" accept="video/*" onChange="{{onUpVideo}}" aria-label="Choose a beta video" style="position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden"></label>
+  <sc-if value="{{noTarget}}" hint-placeholder-val="{{true}}">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <label for="ct-route-name" style="font-size:14px;font-weight:600">Route name</label>
+      <input id="ct-route-name" value="{{upName}}" onChange="{{onUpName}}" placeholder="e.g. Orange Crush" style="height:48px;box-sizing:border-box;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf}};color:{{t.text}};padding:0 14px;font-size:16px;outline-color:#C98E4E">
+      <sc-if value="{{dupFound}}" hint-placeholder-val="{{false}}">
+        <div style="display:flex;align-items:center;gap:10px;background:{{t.accTint}};border:1px solid {{t.accLine}};border-radius:12px;padding:10px 12px">
+          <div style="flex:1;font-size:13px;color:{{t.accSoft}};line-height:1.4">"{{dupName}}" is already up. Add your video to it instead?</div>
+          <button onClick="{{useDup}}" style="height:40px;padding:0 12px;border-radius:10px;border:none;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:13px;flex:none">Use it</button>
+        </div>
+      </sc-if>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:14px;font-weight:600">Wall</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <sc-for list="{{wallChips}}" as="c" hint-placeholder-count="5">
+          <button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height:40px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600;background:{{c.bg}};color:{{c.fg}};border:1px solid {{c.bd}}">{{c.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <div style="font-size:15px;font-weight:600">Mark your route</div>
+        <span style="font-size:12px;color:{{t.muted}}">{{wallPhotoLabel}}</span>
+      </div>
+      <div onClick="{{wallTap}}" style="position:relative;width:100%;padding-top:{{upPad}};border-radius:16px;overflow:hidden;flex:none;background:#14213D">
+      <sc-if value="{{noWallPhoto}}" hint-placeholder-val="{{true}}"><svg aria-hidden="true" viewBox="0 0 200 150" preserveAspectRatio="none" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%"><rect width="200" height="150" fill="#D9A465"/><polygon points="0,0 88,0 66,150 0,150" fill="#E9BE83"/><polygon points="88,0 152,0 128,150 66,150" fill="#C98E4E"/><polygon points="152,0 200,0 200,150 128,150" fill="#E0B073"/><path d="M88 0L66 150M152 0L128 150M0 70L200 64" stroke="#B47B3E" stroke-width="0.8"/><rect y="138" width="200" height="12" fill="#14213D"/></svg></sc-if><sc-if value="{{hasWallPhoto}}" hint-placeholder-val="{{false}}"><img src="{{wallPhoto}}" alt="Wall photo" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:fill;display:block"></sc-if><sc-for list="{{upHolds}}" as="h" hint-placeholder-count="12">
+      <button onClick="{{h.pick}}" disabled="{{h.off}}" aria-label="{{h.label}}" aria-pressed="{{h.on}}" style="position:absolute;left:{{h.left}};top:{{h.top}};width:32px;height:32px;margin:-16px 0 0 -16px;padding:0;border:none;background:transparent;display:flex;align-items:center;justify-content:center;opacity:{{h.op}};cursor:{{h.cursor}}">
+        <span style="width:{{h.w}};height:{{h.h}};border-radius:45%;background:{{h.color}};transform:rotate({{h.rot}});box-shadow:{{h.ring}}"></span>
+        <sc-if value="{{h.hasTag}}" hint-placeholder-val="{{false}}"><span style="position:absolute;bottom:27px;left:50%;transform:translateX(-50%);background:{{h.tagBg}};color:#FFFFFF;font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px;white-space:nowrap">{{h.tag}}</span></sc-if>
+      </button>
+    </sc-for>
+        <sc-if value="{{scanning}}" hint-placeholder-val="{{false}}">
+          <div style="position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(14,26,46,0.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#FBF4E9">
+            <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
+            <span style="font-weight:700;font-size:16px">{{scanningTitle}}</span>
+            <span style="font-size:13px">{{scanningSub}}</span>
+          </div>
+        </sc-if>
+        <sc-if value="{{handEdit}}" hint-placeholder-val="{{false}}">
+          <span style="position:absolute;left:10px;top:10px;background:rgba(14,26,46,0.85);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600;color:#FFFFFF;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000">Tap holds to select · {{modeLabel}}</span>
+        </sc-if>
+      </div>
+      <sc-if value="{{scanNoPhoto}}" hint-placeholder-val="{{false}}">
+        <div style="font-size:14px;font-weight:600">No photo of this wall yet</div>
+        <div style="font-size:13px;color:{{t.muted}};line-height:1.4">Take a straight-on photo of the whole wall in good light. It's used to mark your route.</div>
+        <label style="height:46px;border-radius:12px;border:none;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;position:relative"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Upload wall photo<input type="file" accept="image/*" onChange="{{onWallPhoto}}" aria-label="Upload a photo of this wall" style="position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden"></label>
+      </sc-if>
+      <sc-if value="{{scanConfirm}}" hint-placeholder-val="{{true}}">
+        <div style="font-size:14px;font-weight:600">Is this the wall as it looks today?</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+          <button onClick="{{confirmWall}}" style="height:46px;border-radius:12px;border:none;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:14px">Yes, scan it</button>
+          <label style="height:46px;border-radius:12px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;position:relative">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Upload new wall<input type="file" accept="image/*" onChange="{{onWallPhoto}}" aria-label="Upload a new photo of this wall" style="position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden"></label>
+        </div>
+        <div style="font-size:12px;color:{{t.muted}}">A new wall photo is only used for marking routes. The Walls page keeps its cover pictures.</div>
+      </sc-if>
+      <sc-if value="{{scanDone}}" hint-placeholder-val="{{false}}">
+        <div style="font-size:14px;font-weight:600">{{aiQuestion}}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <sc-for list="{{aiColors}}" as="c" hint-placeholder-count="8">
+            <button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height:40px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;background:{{c.bg}};color:{{c.fg}};border:1px solid {{c.bd}};display:flex;align-items:center;gap:6px"><span style="width:14px;height:14px;border-radius:50%;background:{{c.hex}};border:1px solid rgba(0,0,0,0.3)"></span>{{c.label}}</button>
+          </sc-for>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+          <span style="font-size:13px;color:{{t.muted}}">{{selSummary}}</span>
+          <button onClick="{{startHandEdit}}" style="height:40px;padding:0 12px;border-radius:10px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};font-weight:600;font-size:13px;flex:none;display:flex;align-items:center;gap:6px">
+            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>{{handBtnLabel}}</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{handEdit}}" hint-placeholder-val="{{false}}">
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
+          <sc-for list="{{modeChips}}" as="c" hint-placeholder-count="4">
+            <button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height:40px;border-radius:10px;font-size:13px;font-weight:600;background:{{c.bg}};color:{{c.fg}};border:1px solid {{c.bd}};display:flex;align-items:center;justify-content:center;gap:5px"><span style="width:9px;height:9px;border-radius:50%;background:{{c.dot}}"></span>{{c.label}}</button>
+          </sc-for>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button onClick="{{undoHold}}" aria-label="Undo last hold" style="width:44px;height:44px;border-radius:12px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
+          <button onClick="{{clearHolds}}" style="height:44px;padding:0 12px;border-radius:12px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};font-weight:600;font-size:13px">Clear</button>
+          <span style="flex:1;font-size:12px;color:{{t.muted}}">{{selSummary}}</span>
+          <button onClick="{{doneHandEdit}}" style="height:44px;padding:0 16px;border-radius:12px;border:none;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:14px">Done</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{showHandLink}}" hint-placeholder-val="{{true}}">
+        <button onClick="{{startHandEdit}}" style="align-self:flex-start;height:40px;border:none;background:none;padding:0;color:{{t.accText}};font-weight:600;font-size:13px">Skip the AI and pick holds by hand</button>
+      </sc-if>
+    </div>
+    <div style="background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px">
+      <button role="switch" aria-checked="{{upSpray}}" onClick="{{toggleSpray}}" style="display:flex;align-items:center;gap:12px;background:none;border:none;padding:0;color:{{t.text}};text-align:left;width:100%">
+        <span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">Spray route</span><span style="font-size:12px;color:{{t.muted}}">You set it yourself. Adds feet and matching rules.</span></span>
+        <span style="width:52px;height:32px;border-radius:16px;background:{{sprayTrack}};position:relative;flex:none"><span style="position:absolute;top:3px;left:{{sprayKnob}};width:26px;height:26px;border-radius:50%;background:#FFFFFF"></span></span>
+      </button>
+      <sc-if value="{{upSpray}}" hint-placeholder-val="{{false}}">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:13px;font-weight:600">Feet rules</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <sc-for list="{{feetChips}}" as="c" hint-placeholder-count="4">
+              <button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height:38px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;background:{{c.bg}};color:{{c.fg}};border:1px solid {{c.bd}}">{{c.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+        <button onClick="{{toggleMatching}}" style="display:flex;align-items:center;gap:12px;background:{{t.surf2}};border:1px solid {{t.line}};border-radius:12px;padding:10px 12px;color:{{t.text}};text-align:left;width:100%">
+          <span style="width:36px;height:36px;border-radius:10px;background:{{matchIconBg}};display:flex;align-items:center;justify-content:center;flex:none;color:#0E1A2F">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11V6a1.5 1.5 0 013 0v5M10 10V5a1.5 1.5 0 013 0v6M13 10V6.5a1.5 1.5 0 013 0V14a6 6 0 01-6 6h-.5A5.5 5.5 0 014 14.5V12a1.5 1.5 0 013 0"/></svg>
+          </span>
+          <span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600">{{matchTitle}}</span><span style="font-size:12px;color:{{t.muted}}">{{matchSub}}</span></span>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg>
+        </button>
+      </sc-if>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:14px;font-weight:600">Gym grade <span style="font-weight:400;color:{{t.muted}}">· what's on the tag</span></div>
+      <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">
+        <sc-for list="{{gymChips}}" as="g" hint-placeholder-count="10">
+          <button onClick="{{g.pick}}" aria-pressed="{{g.on}}" style="height:44px;border-radius:12px;font-family:Poppins,sans-serif;font-size:15px;font-weight:700;background:{{g.bg}};color:{{g.fg}};border:1px solid {{g.bd}}">{{g.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+  <div style="display:flex;flex-direction:column;gap:8px;background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:14px">
+    <div style="font-size:15px;font-weight:600">Log your send <span style="font-weight:400;color:{{t.muted}}">· optional</span></div>
+    <div style="font-size:13px;color:{{t.muted}}">What grade do you think it is?</div>
+    <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">
+      <sc-for list="{{sugChips}}" as="g" hint-placeholder-count="10">
+        <button onClick="{{g.pick}}" aria-pressed="{{g.on}}" style="height:44px;border-radius:12px;font-family:Poppins,sans-serif;font-size:15px;font-weight:700;background:{{g.bg}};color:{{g.fg}};border:1px solid {{g.bd}}">{{g.label}}</button>
+      </sc-for>
+    </div>
+    <sc-if value="{{upHasGrade}}" hint-placeholder-val="{{false}}">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px">
+        <div>
+          <div style="font-size:14px;font-weight:600">How many attempts?</div>
+          <div style="font-size:12px;color:{{t.muted}}">1 attempt counts as a flash</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button aria-label="Fewer attempts" onClick="{{upAttMinus}}" style="width:44px;height:44px;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};font-size:22px;font-weight:600">−</button>
+          <span style="min-width:72px;text-align:center;font-family:Poppins,sans-serif;font-size:16px;font-weight:700">{{upAttLabel}}</span>
+          <button aria-label="More attempts" onClick="{{upAttPlus}}" style="width:44px;height:44px;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};font-size:22px;font-weight:600">+</button>
+        </div>
+      </div>
+    </sc-if>
+    <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:{{t.accText}};margin-top:4px"><span style="font-family:Poppins,sans-serif;font-weight:700;background:{{t.accTint}};border-radius:6px;padding:2px 6px">{{weightBadge}}</span>{{weightNote}}</div>
+  </div>
+  <button onClick="{{postRoute}}" disabled="{{postDisabled}}" style="height:52px;border-radius:14px;border:none;background:{{postBg}};color:{{postFg}};font-weight:700;font-size:16px;flex:none">{{postLabel}}</button>
+</div>
+</sc-if>
+
+<!-- PROFILE -->
+<sc-if value="{{isProfile}}" hint-placeholder-val="{{false}}">
+<div class="ct-scroll" style="height:calc(var(--vh,1vh)*100 - 76px - env(safe-area-inset-bottom));overflow-y:auto;box-sizing:border-box;padding:20px 20px 28px;display:flex;flex-direction:column;gap:18px">
+  <header style="display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:8px">
+    <div style="width:104px;height:104px;border-radius:50%;overflow:hidden;border:3px solid #C98E4E;flex:none">
+      <sc-if value="{{hasPhoto}}" hint-placeholder-val="{{false}}"><img src="{{photoUrl}}" alt="Your profile photo" style="width:100%;height:100%;object-fit:cover;display:block"></sc-if>
+      <sc-if value="{{noPhoto}}" hint-placeholder-val="{{true}}"><span style="width:100%;height:100%;background:{{myColor}};color:#0E1A2F;font-family:Poppins,sans-serif;font-size:34px;font-weight:700;display:flex;align-items:center;justify-content:center">{{myInitials}}</span></sc-if>
+    </div>
+    <div style="display:flex;gap:8px;position:relative">
+      <label for="ct-photo" style="height:40px;padding:0 14px;border-radius:999px;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;cursor:pointer">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>{{photoBtnLabel}}</label>
+      <input id="ct-photo" type="file" accept="image/*" onChange="{{onPhoto}}" style="position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden">
+      <sc-if value="{{hasPhoto}}" hint-placeholder-val="{{false}}"><button onClick="{{removePhoto}}" style="height:40px;padding:0 14px;border-radius:999px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};font-weight:600;font-size:14px">Remove</button></sc-if>
+    </div>
+    <div style="text-align:center">
+      <h1 style="margin:0;font-family:Poppins,sans-serif;font-size:24px;font-weight:800;text-transform:uppercase;letter-spacing:-0.01em">{{meName}}</h1>
+      <div style="font-size:14px;color:{{t.muted}};margin-top:2px">{{meHandle}} · {{meStyle}} climber</div>
+    </div>
+  </header>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+    <div style="background:{{t.surf}};border:1px solid {{t.line}};border-radius:14px;padding:12px;text-align:center"><div style="font-family:Poppins,sans-serif;font-size:22px;font-weight:700">{{statSends}}</div><div style="font-size:12px;color:{{t.muted}}">Climbs logged</div></div>
+    <div style="background:{{t.surf}};border:1px solid {{t.line}};border-radius:14px;padding:12px;text-align:center"><div style="font-family:Poppins,sans-serif;font-size:22px;font-weight:700">{{statPosted}}</div><div style="font-size:12px;color:{{t.muted}}">Videos posted</div></div>
+    <div style="background:{{t.surf}};border:1px solid {{t.line}};border-radius:14px;padding:12px;text-align:center"><div style="font-family:Poppins,sans-serif;font-size:22px;font-weight:700">{{statHardest}}</div><div style="font-size:12px;color:{{t.muted}}">Hardest send</div></div>
+  </div>
+  <h2 style="margin:4px 0 0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.muted}}">Friends · {{friendCount}}</h2>
+  <div style="background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px">
+    <form onSubmit="{{addFriend}}" style="display:flex;flex-direction:column;gap:8px">
+      <label for="ct-friend" style="font-size:14px;font-weight:600">Add by username</label>
+      <div style="display:flex;gap:8px">
+        <input id="ct-friend" value="{{friendDraft}}" onChange="{{onFriendDraft}}" placeholder="@username" autocapitalize="none" style="flex:1;min-width:0;height:46px;box-sizing:border-box;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};padding:0 14px;font-size:16px;outline-color:#C98E4E">
+        <button type="submit" style="height:46px;padding:0 16px;border-radius:12px;border:none;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:14px">Add</button>
+      </div>
+      <sc-if value="{{hasFriendMsg}}" hint-placeholder-val="{{false}}"><div style="font-size:13px;color:{{friendMsgColor}}">{{friendMsg}}</div></sc-if>
+          </form>
+    <div style="height:1px;background:{{t.line}}"></div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:14px;font-weight:600">Or share your invite link</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span style="flex:1;min-width:0;height:44px;box-sizing:border-box;border-radius:12px;border:1px dashed {{t.line2}};padding:0 12px;display:flex;align-items:center;font-size:14px;color:{{t.soft}};overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{inviteLink}}</span>
+        <button onClick="{{copyInvite}}" style="height:44px;padding:0 14px;border-radius:12px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};font-weight:600;font-size:14px;flex:none">{{copyLabel}}</button>
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <sc-for list="{{friendChips}}" as="f" hint-placeholder-count="5">
+        <span style="display:flex;align-items:center;gap:6px;background:{{t.surf2}};border:1px solid {{t.line}};border-radius:999px;padding:3px 10px 3px 3px;font-size:13px;font-weight:600"><span style="width:26px;height:26px;border-radius:50%;background:{{f.color}};color:#0E1A2F;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center">{{f.initials}}</span>{{f.name}}</span>
+      </sc-for>
+    </div>
+  </div>
+  <h2 style="margin:4px 0 0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.muted}}">Settings</h2>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div style="font-size:14px;font-weight:600">Appearance</div>
+    <div role="group" aria-label="Appearance" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:{{t.surf}};border:1px solid {{t.line}};border-radius:14px;padding:4px">
+      <sc-for list="{{themeChips}}" as="c" hint-placeholder-count="3">
+        <button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height:42px;border:none;border-radius:10px;font-size:14px;font-weight:600;background:{{c.segBg}};color:{{c.segFg}};display:flex;align-items:center;justify-content:center;gap:6px"><span style="width:14px;height:14px;border-radius:50%;background:{{c.dot}};border:1px solid rgba(0,0,0,0.25)"></span>{{c.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+  <sc-if value="{{isAdmin}}" hint-placeholder-val="{{false}}">
+  <h2 style="margin:4px 0 0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.accText}}">Admin · Las Rocas</h2>
+  <div style="background:{{t.surf}};border:1.5px dashed #C98E4E;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:14px">
+    <div style="font-size:13px;color:{{t.muted}};line-height:1.4">Only you see this. Changes here show up for everyone.</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:14px;font-weight:600">Cover photos</div>
+      <sc-for list="{{adminPhotos}}" as="a" hint-placeholder-count="7">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="width:64px;height:48px;border-radius:10px;position:relative;overflow:hidden;flex:none;background:#D9A465">
+            <sc-if value="{{a.hasPhoto}}" hint-placeholder-val="{{false}}"><img src="{{a.photo}}" alt="" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover"></sc-if>
+          </div>
+          <div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600">{{a.label}}</div><div style="font-size:12px;color:{{t.muted}}">{{a.status}}</div></div>
+          <label style="height:40px;padding:0 12px;border-radius:10px;border:1px solid #D4B48B;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:13px;display:flex;align-items:center;cursor:pointer;position:relative;flex:none">{{a.btn}}<input type="file" accept="image/*" onChange="{{a.upload}}" aria-label="{{a.aria}}" style="position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden"></label>
+          <sc-if value="{{a.hasPhoto}}" hint-placeholder-val="{{false}}"><button onClick="{{a.reset}}" aria-label="{{a.resetAria}}" style="width:40px;height:40px;border-radius:10px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></sc-if>
+        </div>
+      </sc-for>
+    </div>
+    <div style="height:1px;background:{{t.line}}"></div>
+    <form onSubmit="{{postNews}}" style="display:flex;flex-direction:column;gap:8px">
+      <label for="ct-news" style="font-size:14px;font-weight:600">Announcement on the home screen</label>
+      <textarea id="ct-news" value="{{newsDraft}}" onChange="{{onNewsDraft}}" rows="3" placeholder="e.g. New set on the Kilter Wall this Friday" style="box-sizing:border-box;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};padding:12px 14px;font-size:16px;line-height:1.4;resize:none;outline-color:#C98E4E"></textarea>
+      <div style="display:flex;gap:8px">
+        <button type="submit" style="flex:1;height:44px;border-radius:12px;border:1px solid #D4B48B;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:14px">{{newsBtn}}</button>
+        <sc-if value="{{hasNews}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{clearNews}}" style="height:44px;padding:0 14px;border-radius:12px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};font-weight:600;font-size:14px">Take down</button></sc-if>
+      </div>
+    </form>
+    <div style="height:1px;background:{{t.line}}"></div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div id="reports" style="font-size:14px;font-weight:600">Reports · {{reportCount}}</div>
+      <sc-for list="{{reportList}}" as="r" hint-placeholder-count="2">
+        <div style="display:flex;flex-direction:column;gap:8px;background:{{t.surf2}};border:1px solid {{t.line}};border-radius:14px;padding:12px">
+          <div style="display:flex;align-items:center;gap:8px"><span style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;background:{{t.badTint}};color:{{t.badText}};border-radius:6px;padding:2px 8px">{{r.reason}}</span><span style="flex:1;font-size:12px;color:{{t.muted}};text-align:right">{{r.when}}</span></div>
+          <div style="font-size:14px;line-height:1.4"><strong style="font-weight:700">{{r.target}}</strong> · {{r.what}}</div>
+          <sc-if value="{{r.hasQuote}}" hint-placeholder-val="{{false}}"><div style="font-size:14px;line-height:1.4;border-left:3px solid {{t.line2}};padding-left:10px;color:{{t.soft}};white-space:pre-wrap;word-break:break-word">{{r.quote}}</div></sc-if>
+          <sc-if value="{{r.hasNote}}" hint-placeholder-val="{{false}}"><div style="font-size:13px;color:{{t.muted}}">Note: {{r.note}}</div></sc-if>
+          <div style="font-size:12px;color:{{t.muted}}">Reported by {{r.by}}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <sc-if value="{{r.canView}}" hint-placeholder-val="{{false}}"><button onClick="{{r.view}}" style="height:40px;padding:0 12px;border-radius:10px;border:1px solid {{t.line2}};background:{{t.surf}};color:{{t.text}};font-weight:600;font-size:13px">View</button></sc-if>
+            <sc-if value="{{r.canRemove}}" hint-placeholder-val="{{false}}"><button onClick="{{r.remove}}" style="height:40px;padding:0 12px;border-radius:10px;border:1px solid {{t.badLine}};background:{{t.badTint}};color:{{t.badText}};font-weight:600;font-size:13px">{{r.removeLabel}}</button></sc-if>
+            <button onClick="{{r.dismiss}}" style="height:40px;padding:0 12px;border-radius:10px;border:1px solid {{t.line2}};background:{{t.surf}};color:{{t.text}};font-weight:600;font-size:13px">Dismiss</button>
+          </div>
+        </div>
+      </sc-for>
+      <sc-if value="{{noReports}}" hint-placeholder-val="{{true}}"><div style="font-size:13px;color:{{t.muted}}">No reports right now.</div></sc-if>
+    </div>
+    <div style="height:1px;background:{{t.line}}"></div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:14px;font-weight:600">Chat timeouts and bans</div>
+      <sc-for list="{{banList}}" as="b" hint-placeholder-count="2">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="width:32px;height:32px;background:{{b.color}};font-size:11px;border-radius:50%;color:#0E1A2F;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">{{b.initials}}</span>
+          <div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600">{{b.name}}</div><div style="font-size:12px;color:{{t.muted}}">{{b.status}}</div></div>
+          <button onClick="{{b.lift}}" style="height:40px;padding:0 12px;border-radius:10px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};font-weight:600;font-size:13px;flex:none">Lift</button>
+        </div>
+      </sc-for>
+      <sc-if value="{{noBans}}" hint-placeholder-val="{{true}}"><div style="font-size:13px;color:{{t.muted}}">Nobody is timed out or banned. Tap ⋯ on any chat message to moderate.</div></sc-if>
+    </div>
+    <div style="height:1px;background:{{t.line}}"></div>
+    <div style="font-size:13px;color:{{t.muted}};line-height:1.4">On any climb's page you'll also see admin controls to change its status or remove it, and you can delete any beta video from the video player.</div>
+  </div>
+  </sc-if>
+  <h2 style="margin:4px 0 0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.muted}}">Account</h2>
+  <div style="display:flex;align-items:center;gap:12px;background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:12px 14px">
+    <div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600">Signed in as {{meHandle}}</div><div style="font-size:12px;color:{{t.muted}};margin-top:2px">{{keepText}}</div></div>
+    <button onClick="{{logOut}}" style="height:44px;padding:0 14px;border-radius:12px;border:1px solid {{t.badLine}};background:{{t.badTint}};color:{{t.badText}};font-weight:600;font-size:14px;flex:none">Log out</button>
+  </div>
+  <h2 style="margin:4px 0 0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.muted}}">Customize</h2>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div style="font-size:14px;font-weight:600">Avatar color</div>
+    <div style="display:flex;gap:10px">
+      <sc-for list="{{avatarChips}}" as="c" hint-placeholder-count="6">
+        <button onClick="{{c.pick}}" aria-label="{{c.name}}" aria-pressed="{{c.on}}" style="width:44px;height:44px;border-radius:50%;background:{{c.hex}};border:3px solid {{c.ring}};box-shadow:0 0 0 2px {{c.outer}}"></button>
+      </sc-for>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <label for="ct-name" style="font-size:14px;font-weight:600">Display name</label>
+    <input id="ct-name" value="{{meName}}" onChange="{{onName}}" style="height:48px;box-sizing:border-box;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf}};color:{{t.text}};padding:0 14px;font-size:16px;outline-color:#C98E4E">
+  </div>
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <div style="font-size:14px;font-weight:600">Username</div>
+    <div style="height:48px;box-sizing:border-box;border-radius:12px;border:1px dashed {{t.line2}};padding:0 14px;display:flex;align-items:center;gap:8px;font-size:16px;color:{{t.soft}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>{{meHandle}}</div>
+    <div style="font-size:12px;color:{{t.muted}}">Your username can't be changed. Your display name can.</div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <label for="ct-bio" style="font-size:14px;font-weight:600">Bio</label>
+    <textarea id="ct-bio" value="{{meBio}}" onChange="{{onBio}}" rows="3" style="box-sizing:border-box;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf}};color:{{t.text}};padding:12px 14px;font-size:16px;line-height:1.4;resize:none;outline-color:#C98E4E"></textarea>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div style="font-size:14px;font-weight:600">Favorite style</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <sc-for list="{{styleChips}}" as="c" hint-placeholder-count="5">
+        <button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height:40px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600;background:{{c.bg}};color:{{c.fg}};border:1px solid {{c.bd}}">{{c.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<!-- TAB BAR -->
+<sc-if value="{{showNav}}" hint-placeholder-val="{{true}}">
+<nav aria-label="Main" style="height:calc(76px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);flex:none;box-sizing:border-box;border-top:1px solid {{t.line}};background:{{t.nav}};display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 8px 0">
+  <button onClick="{{goHome}}" style="height:56px;border:none;background:none;color:{{tabHome}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600">
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.2c2.1.7 3.5 2.8 3.5 5.8"/></svg>Climbers
+  </button>
+  <button onClick="{{goWalls}}" style="height:56px;border:none;background:none;color:{{tabRoutes}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600">
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 20l6.5-11 4 6.5 2.5-4L21 20z"/></svg>Routes
+  </button>
+  <button onClick="{{goUpload}}" style="height:56px;border:none;background:none;color:{{tabUpload}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600">
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>Post
+  </button>
+  <button onClick="{{goProfile}}" style="height:56px;border:none;background:none;color:{{tabProfile}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600">
+    <span style="position:relative;display:flex"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><sc-if value="{{hasReports}}" hint-placeholder-val="{{false}}"><span aria-label="{{reportCount}} reports" style="position:absolute;top:-4px;right:-8px;min-width:16px;height:16px;border-radius:8px;background:#DC2626;color:#FFFFFF;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;box-sizing:border-box">{{reportCount}}</span></sc-if></span>Profile
+  </button>
+</nav>
+</sc-if>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{false}}">
+  <div role="status" style="position:absolute;left:16px;right:16px;bottom:92px;background:#102B47;color:#FFFFFF;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,0.3);z-index:5">{{toast}}</div>
+</sc-if>
+<sc-if value="{{busy}}" hint-placeholder-val="{{false}}">
+  <div role="status" style="position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#102B47;color:#FFFFFF;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,0.3);z-index:6">{{busyText}}</div>
+</sc-if>
+<!-- VIDEO VIEWER -->
+<sc-if value="{{videoOpen}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;top:0;right:0;bottom:0;left:0;background:{{t.bg}};color:{{t.text}};display:flex;flex-direction:column">
+<div class="ct-scroll" style="height:calc(var(--vh,1vh)*100);overflow-y:auto;box-sizing:border-box;padding:12px 16px 28px;display:flex;flex-direction:column;gap:14px">
+  <header style="display:flex;align-items:center;gap:8px">
+    <button aria-label="Close video" onClick="{{closeVideo}}" style="width:44px;height:44px;margin-left:-8px;border:none;background:none;color:{{t.text}};display:flex;align-items:center;justify-content:center">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div style="flex:1;min-width:0">
+      <div style="font-family:Poppins,sans-serif;font-size:17px;font-weight:800;text-transform:uppercase">{{d.name}}</div>
+      <div style="font-size:12px;color:{{t.muted}}">Video {{vidPos}} · {{v.agoLabel}}</div>
+    </div>
+    <button aria-label="Previous video" onClick="{{prevVid}}" style="width:44px;height:44px;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf}};color:{{t.text}};display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button aria-label="Next video" onClick="{{nextVid}}" style="width:44px;height:44px;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf}};color:{{t.text}};display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+  </header>
+  <div style="position:relative;border-radius:20px;overflow:hidden;flex:none;background:#000;height:440px">
+    <video src="{{v.url}}" controls="{{true}}" playsinline="{{true}}" preload="metadata" style="width:100%;height:100%;object-fit:contain;display:block;background:#000"></video>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <span style="width:32px;height:32px;border-radius:50%;background:{{v.color}};color:#0E1A2F;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">{{v.initials}}</span>
+    <div style="flex:1;min-width:0;font-size:15px;font-weight:600">{{v.byLabel}} <span style="font-weight:400;color:{{t.muted}};font-size:13px">{{v.dur}}</span></div>
+    <sc-if value="{{canReportVideo}}" hint-placeholder-val="{{false}}"><button onClick="{{reportVideo}}" aria-label="Report this video" style="width:40px;height:40px;border-radius:10px;border:1px solid {{t.line2}};background:{{t.surf}};color:{{t.text}};display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 21V4h11l-2 4 2 4H5"/></svg></button></sc-if>
+    <button onClick="{{shareVideo}}" aria-label="Share this video to chat" style="height:40px;padding:0 12px;border-radius:10px;border:1px solid {{t.line2}};background:{{t.surf}};color:{{t.text}};font-weight:600;font-size:13px">Share</button>
+    <sc-if value="{{canDeleteVideo}}" hint-placeholder-val="{{false}}"><button onClick="{{deleteVideo}}" style="height:40px;padding:0 12px;border-radius:10px;border:1px solid {{t.badLine}};background:{{t.badTint}};color:{{t.badText}};font-weight:600;font-size:13px">Delete video</button></sc-if>
+  </div>
+  <div style="display:flex;gap:10px">
+    <button onClick="{{toggleLike}}" aria-pressed="{{v.liked}}" style="flex:1;height:48px;border-radius:14px;border:1px solid {{likeBd}};background:{{likeBg}};color:{{likeFg}};font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="{{likeFill}}" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg>{{v.likes}}
+    </button>
+    <a href="#comments" style="flex:1;height:48px;box-sizing:border-box;border-radius:14px;border:1px solid {{t.line}};background:{{t.surf}};color:{{t.text}};font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>{{v.commentCount}}
+    </a>
+  </div>
+  <section id="comments" style="display:flex;flex-direction:column;gap:12px">
+    <h2 style="margin:0;font-size:16px;font-weight:600">Comments on {{v.possessive}} video · {{v.commentCount}}</h2>
+    <form onSubmit="{{postComment}}" style="display:flex;gap:8px">
+      <label for="ct-comment" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Add a comment</label>
+      <input id="ct-comment" value="{{draft}}" onChange="{{onDraft}}" placeholder="Share some beta…" style="flex:1;height:46px;box-sizing:border-box;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf}};color:{{t.text}};padding:0 14px;font-size:15px;outline-color:#C98E4E">
+      <button type="submit" aria-label="Post comment" style="width:46px;height:46px;border-radius:12px;border:none;background:#E6CCAA;color:#0E1A2F;display:flex;align-items:center;justify-content:center">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-7z"/></svg>
+      </button>
+    </form>
+    <sc-for list="{{v.comments}}" as="c" hint-placeholder-count="2">
+      <div style="display:flex;gap:10px">
+        <span style="width:34px;height:34px;border-radius:50%;background:{{c.color}};color:#0E1A2F;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">{{c.initials}}</span>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14px"><strong style="font-weight:600">{{c.who}}</strong> <span style="color:{{t.muted}};font-size:12px">{{c.time}}</span></div>
+          <div style="font-size:14px;color:{{t.soft}};margin-top:2px;line-height:1.4">{{c.text}}</div>
+        </div>
+      </div>
+    </sc-for>
+    <sc-if value="{{noComments}}" hint-placeholder-val="{{false}}">
+      <div style="font-size:14px;color:{{t.muted}}">No comments yet. Be the first to share some beta.</div>
+    </sc-if>
+  </section>
+</div>
+</div>
+</sc-if>
+<!-- CHAT: SHARE SHEET -->
+<sc-if value="{{attachOpen}}" hint-placeholder-val="{{false}}">
+  <div style="position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(5,6,8,0.6);display:flex;flex-direction:column;justify-content:flex-end;z-index:8">
+    <div role="dialog" aria-modal="true" aria-label="Share to chat" style="background:{{t.surf}};color:{{t.text}};border-top:1px solid {{t.line}};border-radius:24px 24px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;max-height:80%;box-sizing:border-box">
+      <div style="width:40px;height:5px;border-radius:3px;background:{{t.line2}};align-self:center"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <h2 style="margin:0;font-family:Poppins,sans-serif;font-size:20px;font-weight:800;text-transform:uppercase">{{attachTitle}}</h2>
+        <button onClick="{{closeAttach}}" aria-label="Close" style="width:44px;height:44px;border-radius:50%;border:none;background:{{t.surf2}};color:{{t.text}};display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <sc-if value="{{hasChatDraft}}" hint-placeholder-val="{{false}}"><div style="font-size:13px;color:{{t.muted}}">Your message “{{chatDraft}}” will be sent with it.</div></sc-if>
+      <sc-if value="{{attachMenu}}" hint-placeholder-val="{{true}}">
+        <label style="display:flex;align-items:center;gap:12px;min-height:52px;border-radius:14px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};padding:0 14px;font-size:15px;font-weight:600;text-align:left;width:100%;box-sizing:border-box;cursor:pointer;position:relative"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></svg>Photo<input type="file" accept="image/*" onChange="{{onChatPhoto}}" aria-label="Choose a photo to send" style="position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden"></label>
+        <label style="display:flex;align-items:center;gap:12px;min-height:52px;border-radius:14px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};padding:0 14px;font-size:15px;font-weight:600;text-align:left;width:100%;box-sizing:border-box;cursor:pointer;position:relative"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>Video<span style="margin-left:auto;font-size:12px;font-weight:500;color:{{t.muted}}">under 50 MB</span><input type="file" accept="video/*" onChange="{{onChatVideo}}" aria-label="Choose a video to send" style="position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden"></label>
+        <button onClick="{{pickClimbs}}" style="display:flex;align-items:center;gap:12px;min-height:52px;border-radius:14px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};padding:0 14px;font-size:15px;font-weight:600;text-align:left;width:100%;box-sizing:border-box;cursor:pointer;position:relative"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M3 20l6.5-11 4 6.5 2.5-4L21 20z"/></svg>Share a climb</button>
+        <button onClick="{{pickBeta}}" style="display:flex;align-items:center;gap:12px;min-height:52px;border-radius:14px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};padding:0 14px;font-size:15px;font-weight:600;text-align:left;width:100%;box-sizing:border-box;cursor:pointer;position:relative"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg>Share a beta video</button>
+      </sc-if>
+      <sc-if value="{{attachList}}" hint-placeholder-val="{{false}}">
+        <div class="ct-scroll" style="display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:0">
+          <sc-for list="{{attachItems}}" as="a" hint-placeholder-count="4">
+            <button onClick="{{a.send}}" style="display:flex;align-items:center;gap:12px;min-height:52px;border-radius:14px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};padding:0 14px;font-size:15px;font-weight:600;text-align:left;width:100%;box-sizing:border-box;cursor:pointer;position:relative"><span style="width:14px;height:14px;border-radius:50%;background:{{a.color}};border:2px solid #FFFFFF;box-shadow:0 0 0 1px rgba(0,0,0,0.25);flex:none"></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;padding:8px 0"><span>{{a.title}}</span><span style="font-size:12px;font-weight:500;color:{{t.muted}}">{{a.sub}}</span></span><span style="font-size:13px;font-weight:700;color:{{t.accText}}">Send</span></button>
+          </sc-for>
+          <sc-if value="{{attachEmpty}}" hint-placeholder-val="{{false}}"><div style="font-size:14px;color:{{t.muted}};padding:8px 0">{{attachEmptyText}}</div></sc-if>
+        </div>
+        <button onClick="{{attachBack}}" style="height:44px;border:none;background:none;color:{{t.accText}};font-weight:600;font-size:14px">‹ Back</button>
+      </sc-if>
+    </div>
+  </div>
+</sc-if>
+
+<!-- CHAT: MESSAGE OPTIONS -->
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}">
+  <div style="position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(5,6,8,0.6);display:flex;flex-direction:column;justify-content:flex-end;z-index:8">
+    <div role="dialog" aria-modal="true" aria-label="Message options" style="background:{{t.surf}};color:{{t.text}};border-top:1px solid {{t.line}};border-radius:24px 24px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;max-height:80%;box-sizing:border-box">
+      <div style="width:40px;height:5px;border-radius:3px;background:{{t.line2}};align-self:center"></div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="width:36px;height:36px;background:{{mm.color}};font-size:12px;border-radius:50%;color:#0E1A2F;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">{{mm.initials}}</span>
+        <div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:700">{{mm.name}}</div><div style="font-size:12px;color:{{t.muted}}">{{mm.status}}</div></div>
+      </div>
+      <sc-if value="{{mm.canDelete}}" hint-placeholder-val="{{true}}"><button onClick="{{mm.del}}" style="display:flex;align-items:center;gap:12px;min-height:52px;border-radius:14px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};padding:0 14px;font-size:15px;font-weight:600;text-align:left;width:100%;box-sizing:border-box;cursor:pointer;position:relative"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Delete this message</button></sc-if>
+      <sc-if value="{{mm.canReport}}" hint-placeholder-val="{{false}}"><button onClick="{{mm.report}}" style="display:flex;align-items:center;gap:12px;min-height:52px;border-radius:14px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};padding:0 14px;font-size:15px;font-weight:600;text-align:left;width:100%;box-sizing:border-box;cursor:pointer;position:relative"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>Report this message</button></sc-if>
+      <sc-if value="{{mm.canMod}}" hint-placeholder-val="{{false}}">
+        <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:{{t.accText}};margin-top:4px">Admin</div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+          <sc-for list="{{mm.timeouts}}" as="o" hint-placeholder-count="3">
+            <button onClick="{{o.run}}" style="height:48px;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2"><span style="font-size:11px;color:{{t.muted}}">Time out</span>{{o.label}}</button>
+          </sc-for>
+        </div>
+        <sc-if value="{{mm.notBanned}}" hint-placeholder-val="{{true}}"><button onClick="{{mm.ban}}" style="min-height:52px;border-radius:14px;border:1px solid {{t.badLine}};background:{{t.badTint}};color:{{t.badText}};font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Ban from chat</button></sc-if>
+        <sc-if value="{{mm.isBlocked}}" hint-placeholder-val="{{false}}"><button onClick="{{mm.lift}}" style="display:flex;align-items:center;gap:12px;min-height:52px;border-radius:14px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};padding:0 14px;font-size:15px;font-weight:600;text-align:left;width:100%;box-sizing:border-box;cursor:pointer;position:relative"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 12l5 5 9-10"/></svg>Let them chat again</button></sc-if>
+      </sc-if>
+      <button onClick="{{closeMenu}}" style="height:44px;border:none;background:none;color:{{t.text}};font-weight:600;font-size:15px">Cancel</button>
+    </div>
+  </div>
+</sc-if>
+
+<!-- REPORT -->
+<sc-if value="{{reportOpen}}" hint-placeholder-val="{{false}}">
+  <div style="position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(5,6,8,0.6);display:flex;flex-direction:column;justify-content:flex-end;z-index:8">
+    <form onSubmit="{{sendReport}}" role="dialog" aria-modal="true" aria-label="Report" style="background:{{t.surf}};color:{{t.text}};border-top:1px solid {{t.line}};border-radius:24px 24px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;box-sizing:border-box">
+      <div style="width:40px;height:5px;border-radius:3px;background:{{t.line2}};align-self:center"></div>
+      <h2 style="margin:0;font-family:Poppins,sans-serif;font-size:20px;font-weight:800;text-transform:uppercase">{{reportTitle}}</h2>
+      <p style="margin:0;font-size:14px;color:{{t.muted}};line-height:1.4">The admin will see it. The person you report won't know it was you.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <sc-for list="{{reasonChips}}" as="c" hint-placeholder-count="4">
+          <button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height:40px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600;background:{{c.bg}};color:{{c.fg}};border:1px solid {{c.bd}}">{{c.label}}</button>
+        </sc-for>
+      </div>
+      <label for="ct-report" style="font-size:14px;font-weight:600">Anything else? <span style="font-weight:400;color:{{t.muted}}">· optional</span></label>
+      <textarea id="ct-report" value="{{reportNote}}" onChange="{{onReportNote}}" rows="2" style="box-sizing:border-box;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};padding:10px 12px;font-size:16px;resize:none;outline-color:#C98E4E"></textarea>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+        <button type="button" onClick="{{closeReport}}" style="height:48px;border-radius:14px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};font-weight:700;font-size:15px">Cancel</button>
+        <button type="submit" style="height:48px;border-radius:14px;border:none;background:#DC2626;color:#FFFFFF;font-weight:700;font-size:15px">Send report</button>
+      </div>
+    </form>
+  </div>
+</sc-if>
+
+<!-- CONFIRM -->
+<sc-if value="{{confirmOpen}}" hint-placeholder-val="{{false}}">
+  <div style="position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(5,6,8,0.65);display:flex;align-items:center;justify-content:center;padding:24px;z-index:9">
+    <div role="alertdialog" aria-modal="true" aria-label="{{cf.title}}" style="width:100%;max-width:340px;background:{{t.surf}};color:{{t.text}};border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,0.35)">
+      <span style="width:48px;height:48px;border-radius:50%;background:{{t.badTint}};color:{{t.badText}};display:flex;align-items:center;justify-content:center;align-self:center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg></span>
+      <h2 style="margin:0;text-align:center;font-family:Poppins,sans-serif;font-size:20px;font-weight:800">{{cf.title}}</h2>
+      <p style="margin:0;text-align:center;font-size:14px;line-height:1.45;color:{{t.muted}}">{{cf.text}}</p>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px">
+        <button onClick="{{cf.cancel}}" style="height:48px;border-radius:14px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};font-weight:700;font-size:15px">Cancel</button>
+        <button onClick="{{cf.ok}}" style="height:48px;border-radius:14px;border:none;background:#DC2626;color:#FFFFFF;font-weight:700;font-size:15px">{{cf.btn}}</button>
+      </div>
+    </div>
+  </div>
+</sc-if>
+
+<!-- PHOTO VIEWER -->
+<sc-if value="{{photoOpen}}" hint-placeholder-val="{{false}}">
+  <div style="position:absolute;top:0;right:0;bottom:0;left:0;background:#000;display:flex;align-items:center;justify-content:center;z-index:9">
+    <img src="{{photoOpenUrl}}" alt="Shared photo" style="max-width:100%;max-height:100%;object-fit:contain">
+    <button onClick="{{closePhoto}}" aria-label="Close photo" style="position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,0.18);color:#FFFFFF;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+</sc-if>
+
+<!-- LOG CLIMB SHEET -->
+<sc-if value="{{logOpen}}" hint-placeholder-val="{{false}}">
+  <div style="position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(5,6,8,0.7);display:flex;flex-direction:column;justify-content:flex-end">
+    <div role="dialog" aria-modal="true" aria-label="Log climb" style="background:{{t.surf}};border-top:1px solid {{t.line}};border-radius:24px 24px 0 0;padding:10px 20px 28px;display:flex;flex-direction:column;gap:16px">
+      <div style="width:40px;height:5px;border-radius:3px;background:{{t.line2}};align-self:center"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.accText}}">Log climb</div>
+          <h2 style="margin:2px 0 0;font-family:Poppins,sans-serif;font-size:22px;font-weight:600">{{d.name}}</h2>
+        </div>
+        <button onClick="{{closeLog}}" aria-label="Close" style="width:44px;height:44px;border-radius:50%;border:none;background:{{t.surf2}};color:{{t.text}};display:flex;align-items:center;justify-content:center">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="font-size:14px;font-weight:600">Suggested grade</div>
+        <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">
+          <sc-for list="{{logGradeChips}}" as="g" hint-placeholder-count="10">
+            <button onClick="{{g.pick}}" aria-pressed="{{g.on}}" style="height:44px;border-radius:12px;font-family:Poppins,sans-serif;font-size:15px;font-weight:700;background:{{g.bg}};color:{{g.fg}};border:1px solid {{g.bd}}">{{g.label}}</button>
+          </sc-for>
+        </div>
+        <div style="font-size:12px;color:{{t.muted}}">{{logWeightText}}</div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div style="font-size:14px;font-weight:600">How many attempts?</div>
+          <div style="font-size:12px;color:{{t.muted}}">1 attempt counts as a flash</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button aria-label="Fewer attempts" onClick="{{logAttMinus}}" style="width:44px;height:44px;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};font-size:22px;font-weight:600">−</button>
+          <span style="min-width:72px;text-align:center;font-family:Poppins,sans-serif;font-size:16px;font-weight:700">{{logAttLabel}}</span>
+          <button aria-label="More attempts" onClick="{{logAttPlus}}" style="width:44px;height:44px;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};font-size:22px;font-weight:600">+</button>
+        </div>
+      </div>
+      <label style="height:56px;border-radius:14px;border:1.5px dashed {{logVidBd}};background:{{t.surf2}};color:{{t.text}};display:flex;align-items:center;gap:12px;padding:0 14px;text-align:left;cursor:pointer;position:relative;box-sizing:border-box">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{logVidIcon}}" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>
+        <span style="flex:1;display:flex;flex-direction:column"><span style="font-size:14px;font-weight:600">{{logVidTitle}}</span><span style="font-size:12px;color:{{t.muted}}">{{logVidSub}}</span></span>
+      <input type="file" accept="video/*" onChange="{{onLogVideo}}" aria-label="Choose a beta video" style="position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden"></label>
+      <button onClick="{{saveLog}}" style="height:52px;border-radius:14px;border:none;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:16px">{{logSaveLabel}}</button>
+      <sc-if value="{{hasMyLog}}" hint-placeholder-val="{{false}}">
+        <button onClick="{{removeLog}}" style="height:44px;border:none;background:none;color:{{t.badText}};font-weight:600;font-size:14px">Remove my log</button>
+      </sc-if>
+    </div>
+  </div>
+</sc-if>
+</div>
+</script>
+<script src="vendor/preact.min.js"></script>
+<script src="vendor/supabase.min.js"></script>
+<script>window.CT_CONFIG = {"url": "https://qclpaztxepkjpykfnehn.supabase.co", "key": "sb_publishable_CDm0athp1NlO48YCZslFbw_q3E0oGF5"};</script>
+<script src="runtime.js"></script>
+<script src="app.js"></script>
+<script>startDC(Component);</script>
+</body>
+</html>
