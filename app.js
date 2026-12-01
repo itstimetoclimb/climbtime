@@ -380,7 +380,11 @@ class Component extends DCLogic {
     const initials = (n) => (n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
     const myInitials = initials(me.name);
     const prof = {}; db.profiles.forEach((p) => { prof[p.id] = p; });
-    const who = (id) => { const p = prof[id] || { display_name: 'Someone', avatar_color: '#A9B6CC' }; return { by: p.display_name, initials: initials(p.display_name), color: p.avatar_color }; };
+    const avc = (p) => { const c = (p && p.avatar_color) || '#A9B6CC', u = p && p.photo_path ? this.url(p.photo_path) : ''; return u ? 'url("' + u + '") center/cover no-repeat, ' + c : c; };
+    const avi = (p) => (p && p.photo_path ? '' : initials(p && p.display_name));
+    const openP = (id) => () => { if (!id) return; if (id === s.meId) return this.setState({ screen: 'profile', videoOpen: false, logOpen: false }); this.setState({ screen: 'person', personId: id, personBack: s.screen === 'person' ? s.personBack : s.screen, videoOpen: false, logOpen: false }); };
+    const who = (id) => { const p = prof[id] || { display_name: 'Someone', avatar_color: '#A9B6CC' }; return { by: p.display_name, initials: avi(p), color: avc(p), openP: openP(id) }; };
+    const meAv = avc(meP0), meIni = avi(meP0);
     const wallRow = {}; db.walls.forEach((w) => { wallRow[w.name] = w; });
     const sw = (k) => ({ segBg: k ? T.line : 'transparent', segFg: k ? T.text : T.muted });
 
@@ -391,7 +395,7 @@ class Component extends DCLogic {
         id: v.id, ...who(v.user_id), userId: v.user_id, mine: v.user_id === s.meId, t: Date.parse(v.created_at), dur: this.dur(v.duration), url: this.url(v.path),
         likes: db.video_likes.filter((l) => l.video_id === v.id).length, liked: db.video_likes.some((l) => l.video_id === v.id && l.user_id === s.meId),
         comments: db.comments.filter((x) => x.video_id === v.id).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
-          .map((x) => { const w = who(x.user_id); return { id: x.id, who: x.user_id === s.meId ? 'You' : w.by, initials: w.initials, color: w.color, text: x.body, time: this.ago(Date.parse(x.created_at)) }; })
+          .map((x) => { const w = who(x.user_id); return { id: x.id, who: x.user_id === s.meId ? 'You' : w.by, openP: w.openP, initials: w.initials, color: w.color, text: x.body, time: this.ago(Date.parse(x.created_at)) }; })
       }));
       const lg = db.logs.filter((l) => l.climb_id === c.id), mine = lg.find((l) => l.user_id === s.meId), votes = db.takedown_votes.filter((v) => v.climb_id === c.id);
       return { id: c.id, name: c.name, wall: c.wall, color: c.color, gym: c.gym_grade, status: c.status, spray: c.spray, feet: c.feet, matching: c.matching,
@@ -402,12 +406,12 @@ class Component extends DCLogic {
     });
     const logsOf = (r) => {
       const l = r.logs.map((x) => ({ ...x, mine: false, uploader: x.userId === r.createdBy }));
-      if (r.myLog) l.push({ ...r.myLog, by: me.name, initials: myInitials, color: me.color, mine: true, uploader: r.owner });
+      if (r.myLog) l.push({ ...r.myLog, by: me.name, initials: meIni, color: meAv, mine: true, uploader: r.owner, userId: s.meId });
       return l.sort((a, b) => b.t - a.t);
     };
     const summarize = (map) => { const v = Object.values(map); if (!v.length) return 'No holds marked yet'; const n = (k) => v.filter((x) => x === k).length; return v.length + ' holds · ' + n('start') + ' start · ' + n('finish') + ' finish' + (n('foot') ? ' · ' + n('foot') + (n('foot') === 1 ? ' foot' : ' feet') : ''); };
     const view = (r) => {
-      const vids = r.videos.slice().sort((a, b) => b.t - a.t).map((v) => ({ ...v, byLabel: v.mine ? 'You' : v.by, initials: v.mine ? myInitials : v.initials, color: v.mine ? me.color : v.color, agoLabel: this.ago(v.t), commentCount: v.comments.length, thumb: v.url ? v.url + '#t=0.1' : '' }));
+      const vids = r.videos.slice().sort((a, b) => b.t - a.t).map((v) => ({ ...v, byLabel: v.mine ? 'You' : v.by, initials: v.mine ? meIni : v.initials, color: v.mine ? meAv : v.color, agoLabel: this.ago(v.t), commentCount: v.comments.length, thumb: v.url ? v.url + '#t=0.1' : '' }));
       const logs = logsOf(r);
       let w = 0, sum = 0;
       logs.forEach((l) => { const k = l.uploader ? 2 : 1; w += k; sum += k * l.grade; });
@@ -418,7 +422,7 @@ class Component extends DCLogic {
       return {
         ...r, vids, gymLabel: r.gym == null ? 'Spray' : G[r.gym], badge: r.spray ? 'Spray' + (sugIdx != null ? ' · ' + G[sugIdx] : '') : G[r.gym], badgeBg: r.spray ? '#E6CCAA' : T.text, badgeFg: r.spray ? '#0E1A2F' : T.bg, gymSub: r.gym == null ? 'Custom climb, no tag' : 'Set by the gym', sugLabel: sugIdx == null ? '—' : G[sugIdx],
         sends: logs.length, sendsLabel: logs.length === 1 ? '1 send' : logs.length + ' sends',
-        recentLogs: logs.slice(0, 5).map((l) => { const vi = vids.findIndex((x) => (l.mine ? x.mine : x.userId === l.userId)); return { name: l.mine ? 'You' : l.by, initials: l.initials, color: l.color, uploader: l.uploader, attLabel: this.att(l.attempts), gradeLabel: G[l.grade], agoLabel: this.ago(l.t),
+        recentLogs: logs.slice(0, 5).map((l) => { const vi = vids.findIndex((x) => (l.mine ? x.mine : x.userId === l.userId)); return { name: l.mine ? 'You' : l.by, openP: openP(l.userId), initials: l.initials, color: l.color, uploader: l.uploader, attLabel: this.att(l.attempts), gradeLabel: G[l.grade], agoLabel: this.ago(l.t),
           hasVid: vi >= 0, vidLabel: 'Watch ' + (l.mine ? 'your' : l.by + '’s') + ' beta video', openVid: () => this.setState({ vidIdx: vi, videoOpen: true, draft: '' }) }; }),
         statusColor: r.status !== 'down' ? '#34D399' : '#F87171', statusLabel: r.status !== 'down' ? 'Live' : 'Taken down',
         mine: r.owner, notMine: !r.owner, videoCount: n, videoCountLabel: n === 1 ? '1 video' : n + ' videos',
@@ -437,7 +441,7 @@ class Component extends DCLogic {
     // ----- people: check-ins, plans, friends -----
     const friendIds = {}; db.friendships.forEach((f) => { if (f.user_id === s.meId) friendIds[f.friend_id] = true; });
     const vis = (p) => !s.friendsOnly || p.friend;
-    const meP = { name: 'You', initials: myInitials, color: me.color, friend: false };
+    const meP = { name: 'You', initials: meIni, color: meAv, friend: false, openP: openP(s.meId) };
     const myCheck = db.checkins.find((c) => c.user_id === s.meId && Date.parse(c.ends_at) > s.now);
     const checkedIn = !!myCheck, checkedInAt = checkedIn ? Date.parse(myCheck.started_at) : 0, outAt = checkedIn ? Date.parse(myCheck.ends_at) : 0;
     const today0 = this.dayStart(s.now), nowMin = Math.floor((s.now - today0) / 60000);
@@ -447,9 +451,9 @@ class Component extends DCLogic {
       return { k, dow, o, c, min, max: last, closed: min > last, start: this.dayStart(dt.getTime()), label: k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : WD[dow] + ', ' + MO[dt.getMonth()] + ' ' + dt.getDate(), wd: WD[dow], dn: dt.getDate(), mo: MO[dt.getMonth()], short: k === 0 ? '' : k === 1 ? 'Tomorrow ' : WD[dow] + ' ' + (dt.getMonth() + 1) + '/' + dt.getDate() + ' ' }; });
     const planOf = (ms) => { const k = Math.round((this.dayStart(ms) - today0) / 86400000); return { day: k, min: Math.round((ms - this.dayStart(ms)) / 60000) }; };
     const planText = (ms) => { const p = planOf(ms), d = days[p.day]; return (d ? d.short : '') + this.fmtMin(p.min); };
-    const here = db.checkins.filter((c) => c.user_id !== s.meId && Date.parse(c.ends_at) > s.now).map((c) => { const p = prof[c.user_id] || {}; return { name: p.display_name || 'Someone', initials: initials(p.display_name), color: p.avatar_color || '#A9B6CC', friend: !!friendIds[c.user_id], detail: 'Since ' + this.clock(Date.parse(c.started_at)), key: Date.parse(c.started_at) }; }).sort((a, b) => a.key - b.key);
+    const here = db.checkins.filter((c) => c.user_id !== s.meId && Date.parse(c.ends_at) > s.now).map((c) => { const p = prof[c.user_id] || {}; return { name: p.display_name || 'Someone', initials: avi(p), color: avc(p), openP: openP(c.user_id), friend: !!friendIds[c.user_id], detail: 'Since ' + this.clock(Date.parse(c.started_at)), key: Date.parse(c.started_at) }; }).sort((a, b) => a.key - b.key);
     const hereIds = {}; db.checkins.forEach((c) => { if (Date.parse(c.ends_at) > s.now) hereIds[c.user_id] = true; });
-    let going = db.plans.filter((p) => p.user_id !== s.meId && !hereIds[p.user_id] && Date.parse(p.at) > s.now - 30 * 60000).map((p) => { const pr = prof[p.user_id] || {}; return { name: pr.display_name || 'Someone', initials: initials(pr.display_name), color: pr.avatar_color || '#A9B6CC', friend: !!friendIds[p.user_id], time: planText(Date.parse(p.at)), key: Date.parse(p.at) }; });
+    let going = db.plans.filter((p) => p.user_id !== s.meId && !hereIds[p.user_id] && Date.parse(p.at) > s.now - 30 * 60000).map((p) => { const pr = prof[p.user_id] || {}; return { name: pr.display_name || 'Someone', initials: avi(pr), color: avc(pr), openP: openP(p.user_id), friend: !!friendIds[p.user_id], time: planText(Date.parse(p.at)), key: Date.parse(p.at) }; });
     const myPlanRow = db.plans.find((p) => p.user_id === s.meId && Date.parse(p.at) > s.now - 30 * 60000);
     const myPlan = myPlanRow && !checkedIn ? planOf(Date.parse(myPlanRow.at)) : null;
     if (myPlan) going = going.concat([{ ...meP, time: planText(Date.parse(myPlanRow.at)), key: Date.parse(myPlanRow.at) }]);
@@ -476,7 +480,9 @@ class Component extends DCLogic {
     const liveIn = (w) => all.filter((r) => r.status === 'live' && (w === 'Gym' || r.wall === w)).length;
     const cnt = (n) => n === 0 ? 'No live climbs yet' : n === 1 ? '1 live climb' : n + ' live climbs';
     const openWall = (w) => () => this.setState({ screen: 'routes', wallTab: w, routeFilter: 'live' });
-    const walls = Object.keys(wallInfo).map((w, i) => ({ hasPhoto: !!cover(w), photo: cover(w), label: w, h1: wallInfo[w][0], h2: wallInfo[w][1], h3: wallInfo[w][2], flip: i % 2 ? 'scaleX(-1)' : 'none', countLabel: cnt(liveIn(w)), pick: openWall(w) }));
+    const coverUp = (k) => (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+      this.act('Uploading cover…', async () => { const blob = await this.shrink(f, 1600); const path = await this.putFile('covers', blob, 'jpg'); this.check(await this.sb.rpc('set_wall_cover', { wall_name: k, path })); }); };
+    const walls = Object.keys(wallInfo).map((w, i) => ({ coverUp: coverUp(w), coverAria: 'Change the cover photo for ' + w, hasPhoto: !!cover(w), photo: cover(w), label: w, h1: wallInfo[w][0], h2: wallInfo[w][1], h3: wallInfo[w][2], flip: i % 2 ? 'scaleX(-1)' : 'none', countLabel: cnt(liveIn(w)), pick: openWall(w) }));
     const heroC = wallInfo[s.wallTab] || ['#E63B2E', '#2F80ED', '#1FA34A'];
     const hero = { h1: heroC[0], h2: heroC[1], h3: heroC[2], flip: 'none', hasPhoto: !!cover(s.wallTab), photo: cover(s.wallTab) };
     const sortChips = [['recent', 'Recent'], ['grade', s.gradeDir === 'desc' ? 'Grade: High' : 'Grade: Low'], ['sent', 'Most sent']].map(([k, l]) => ({
@@ -533,7 +539,7 @@ class Component extends DCLogic {
       const isClimb = m.kind === 'climb' && !!cl, isBeta = m.kind === 'beta' && !!vd, isPhoto = m.kind === 'photo' && !!m.media_path, isVideo = m.kind === 'video' && !!m.media_path;
       const removed = (m.kind === 'climb' && !cl) || (m.kind === 'beta' && !vd);
       const betaClimb = vd ? routeById[vd.climb_id] : null, media = !!(isPhoto || isVideo || isClimb || isBeta || removed);
-      return { id: m.id, mine, name: mine ? 'You' : w.by, initials: w.initials, color: w.color, align: mine ? 'flex-end' : 'flex-start', dir: mine ? 'row-reverse' : 'row',
+      return { id: m.id, mine, name: mine ? 'You' : w.by, openP: w.openP, initials: w.initials, color: w.color, align: mine ? 'flex-end' : 'flex-start', dir: mine ? 'row-reverse' : 'row',
         showAvatar: !mine && !same, avatarSpace: !mine && same, showName: !mine && !same, gap: same ? '3px' : '12px',
         showDay: !prev || dayKey(Date.parse(prev.created_at)) !== dayKey(t0), day: dayName(t0), time: this.clock(t0),
         bg: mine ? WOOD : T.surf, fg: mine ? '#0E1A2F' : T.text, bd: mine ? '#D4B48B' : T.line, pad: media ? '4px' : '9px 13px', textPad: media ? '2px 8px 6px' : '0',
@@ -683,7 +689,7 @@ class Component extends DCLogic {
       hereNone: s.friendsOnly ? 'None of your friends are here right now.' : 'Nobody has checked in yet.',
       goingNone: s.friendsOnly ? 'No friends have planned a session yet.' : 'Nobody has planned a session yet.',
 
-      walls, hero, gymWall: { countLabel: cnt(liveIn('Gym')), pick: openWall('Gym') },
+      walls, hero, gymWall: { countLabel: cnt(liveIn('Gym')), pick: openWall('Gym'), coverUp: coverUp('Gym') },
       wallName: s.wallTab, wallSub: s.wallTab === 'Gym' ? 'Every wall at Las Rocas' : 'Las Rocas',
       emptyText: s.routeFilter === 'live' ? 'No live climbs on this wall yet. Tap + to post one.' : s.routeFilter === 'down' ? 'Nothing has been taken down here.' : 'No climbs on this wall yet.',
       sortChips, filterChips, routeList, routesEmpty: routeList.length === 0, routeCount: all.length,
@@ -837,7 +843,7 @@ class Component extends DCLogic {
       onPhoto: (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
         this.act('Uploading photo…', async () => { const blob = await this.shrink(f, 600); const path = await this.putFile(s.meId + '/avatar', blob, 'jpg'); this.check(await this.sb.from('profiles').update({ photo_path: path }).eq('id', s.meId)); }); },
       removePhoto: () => this.act('', async () => { this.check(await this.sb.from('profiles').update({ photo_path: null }).eq('id', s.meId)); }),
-      friendChips: db.profiles.filter((p) => friendIds[p.id]).map((p) => ({ name: p.display_name, initials: initials(p.display_name), color: p.avatar_color })),
+      friendChips: db.profiles.filter((p) => friendIds[p.id]).map((p) => ({ name: p.display_name, initials: avi(p), color: avc(p), openP: openP(p.id) })),
       friendCount: Object.keys(friendIds).length,
       friendDraft: s.friendDraft, onFriendDraft: (e) => this.setState({ friendDraft: e.target.value, friendMsg: '' }),
       hasFriendMsg: !!s.friendMsg, friendMsg: s.friendMsg, friendMsgColor: s.friendOk ? T.ok : T.badText,
@@ -908,6 +914,25 @@ class Component extends DCLogic {
       confirmDelete: s.confirmDelete, askDelete: () => this.setState({ confirmDelete: true }), cancelDelete: () => this.setState({ confirmDelete: false }),
       doDelete: () => this.act('Removing climb…', async () => { this.check(await this.sb.from('climbs').delete().eq('id', raw.id)); this.setState({ screen: 'routes', confirmDelete: false, videoOpen: false, selectedId: null }); }),
       myClimbs: all.filter((r) => r.owner).map((r) => ({ ...r, sub: r.wall + ' · ' + r.videoCountLabel + ' · ' + r.firstLabel })), hasMyClimbs: all.some((r) => r.owner), noMyClimbs: !all.some((r) => r.owner),
+      ...(() => {
+        const pid = s.personId, pp = prof[pid];
+        if (s.screen !== 'person' || !pp) return { isPerson: false, ps: {} };
+        const theirLogs = db.logs.filter((l) => l.user_id === pid).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+        const theirVids = db.videos.filter((v) => v.user_id === pid);
+        const graded = theirLogs.map((l) => l.grade).filter((g) => g != null);
+        const isFriend = !!friendIds[pid], ck = db.checkins.find((c) => c.user_id === pid && Date.parse(c.ends_at) > s.now), pl = db.plans.find((x) => x.user_id === pid && Date.parse(x.at) > s.now - 30 * 60000);
+        const sends = theirLogs.map((l) => { const r = routeById[l.climb_id]; return r ? { ...r, sub: r.wall + ' · ' + this.att(l.attempts) + ' · ' + this.ago(Date.parse(l.created_at)), badge: G[l.grade] || r.badge, badgeBg: T.text, badgeFg: T.bg } : null; }).filter(Boolean).slice(0, 15);
+        const posted = all.filter((r) => r.createdBy === pid).map((r) => ({ ...r, sub: r.wall + ' · ' + r.videoCountLabel + ' · ' + r.firstLabel }));
+        return { isPerson: true, ps: {
+          name: pp.display_name, handle: '@' + pp.username, style: pp.style || 'All-round', bio: pp.bio || '', hasBio: !!pp.bio,
+          av: avc(pp), initials: avi(pp), isFriend, notFriend: !isFriend,
+          addFriend: () => this.addFriendByName(pp.username),
+          removeFriend: () => this.ask('Remove ' + pp.display_name + ' as a friend?', 'You can add them again any time.', 'Remove', () => this.act('', async () => { this.check(await this.sb.from('friendships').delete().eq('user_id', s.meId).eq('friend_id', pid)); })),
+          hasStatus: !!(ck || pl), status: ck ? 'At Las Rocas now' : pl ? 'Heading in ' + planText(Date.parse(pl.at)) : '', statusColor: ck ? '#34D399' : '#C98E4E',
+          sendsN: theirLogs.length, vidsN: theirVids.length, hardest: graded.length ? G[Math.max.apply(null, graded)] : '—',
+          posted, hasPosted: posted.length > 0, sends, hasSends: sends.length > 0, noActivity: !posted.length && !sends.length,
+          back: () => this.setState({ screen: s.personBack || 'home' }) } };
+      })(),
       statSends: myLogged.length,
       statPosted: db.videos.filter((x) => x.user_id === s.meId).length,
       statHardest: myLogged.some((r) => r.gym != null) ? G[Math.max.apply(null, myLogged.filter((r) => r.gym != null).map((r) => r.gym))] : '—',
