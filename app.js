@@ -291,7 +291,9 @@ class Component extends DCLogic {
     this.timer = setInterval(() => this.setState({ now: Date.now() }), 30000);
     this.poll = setInterval(() => { if (this.state.meId && !document.hidden && !this.state.busy) this.refresh(); }, 20000);
     this.chatPoll = setInterval(() => { if (this.state.screen === 'chat' && !document.hidden) this.refreshChat(); }, 4000);
-    this.onVis = () => { if (!document.hidden && this.state.meId) this.refresh(); };
+    this.onVis = () => { if (!document.hidden) { this.checkUpdate(); if (this.state.meId) this.refresh(); } };
+    try { if (/[?&]u=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+    this.checkUpdate(); this.updPoll = setInterval(() => { if (!document.hidden) this.checkUpdate(); }, 5 * 60000);
     document.addEventListener('visibilitychange', this.onVis);
     try {
       let alive = false; try { alive = !!sessionStorage.getItem('ct_alive'); } catch (e) {}
@@ -301,7 +303,7 @@ class Component extends DCLogic {
       else this.setState({ screen: 'welcome' });
     } catch (e) { this.setState({ screen: 'welcome' }); this.say('Couldn’t reach Climb Time. Check your connection.'); }
   }
-  componentWillUnmount() { clearInterval(this.timer); clearInterval(this.poll); clearInterval(this.chatPoll); clearTimeout(this.toastT); clearTimeout(this.copyT); clearTimeout(this.saveT); document.removeEventListener('visibilitychange', this.onVis); }
+  componentWillUnmount() { clearInterval(this.updPoll); clearInterval(this.timer); clearInterval(this.poll); clearInterval(this.chatPoll); clearTimeout(this.toastT); clearTimeout(this.copyT); clearTimeout(this.saveT); document.removeEventListener('visibilitychange', this.onVis); }
   async afterLogin(uid) {
     this.setState({ meId: uid, dmSeen: this.load('ct_dm_seen_' + uid) || {}, notifTop: null, notifs: [], replyTo: null, reacts: [], menuMsg: null });
     await this.refresh();
@@ -337,6 +339,19 @@ class Component extends DCLogic {
     if (n.kind === 'accept') return who + ' accepted your friend request';
     return who + ' did something';
   }
+  async checkUpdate() {
+    try {
+      if (!window.CT_VER || /localhost|127\.0\.0\.1/.test(location.hostname) && !window.CT_TEST_UPDATE) return;
+      const res = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return;
+      const m = (await res.text()).match(/CT_VER = '(\d+)'/);
+      if (!m || m[1] <= window.CT_VER) return;
+      const st = this.state, idle = !st.busy && !st.chatDraft && !st.draft && !(st.up && st.up.file) && !st.logOpen && st.screen !== 'upload';
+      if (idle && this.resumedFresh !== false) return this.applyUpdate(m[1]);
+      this.setState({ updateReady: m[1] });
+    } catch (e) {}
+  }
+  applyUpdate(v) { location.replace(location.pathname + '?u=' + (v || Date.now()) + location.hash); }
   openNotifsNow() {
     const s = this.state, hi = {}; s.notifs.forEach((n) => { if (!n.read) hi[n.id] = true; });
     this.setState({ screen: 'notifs', notifHi: hi, notifBack: s.screen === 'notifs' ? s.notifBack : s.screen, notifs: s.notifs.map((n) => ({ ...n, read: true })), room: 'Las Rocas' });
@@ -827,11 +842,12 @@ class Component extends DCLogic {
       shareVideo: () => this.chatSend({ kind: 'beta', video_id: cur.id, climb_id: raw.id }, 'Sharing…').then(() => this.setState({ screen: 'chat', videoOpen: false })),
       banList: s.bans.filter((b) => !b.until || Date.parse(b.until) > s.now).map((b) => { const w = who(b.user_id); return { name: w.by, initials: w.initials, color: w.color, status: banText(b), lift: () => lift(b.user_id) }; }),
       noBans: !s.bans.some((b) => !b.until || Date.parse(b.until) > s.now),
-      t: T, busy, busyText: s.busy, hasToast: !!s.toast, toast: s.toast, isLoading: s.screen === 'loading',
+      t: T, hasUpdate: !!s.updateReady, applyUpdate: () => this.applyUpdate(s.updateReady),
+      busy, busyText: s.busy, hasToast: !!s.toast, toast: s.toast, isLoading: s.screen === 'loading',
       isHome: s.screen === 'home', isGym: s.screen === 'gym', isWalls: s.screen === 'walls', isRoutes: s.screen === 'routes', isRoute: s.screen === 'route' && !!raw.id,
       isUploadPick: s.screen === 'upload' && up.step === 'pick', isUploadForm: s.screen === 'upload' && up.step === 'form', isProfile: s.screen === 'profile',
       goHome: go('home'), goRoutes: go('routes'), goWalls: go('walls'), goUpload: go('upload'), goProfile: go('profile'), openGym: go('gym'),
-      tabHome: ['home', 'gym'].includes(s.screen) ? T.accText : T.muted, tabRoutes: ['walls', 'routes', 'route'].includes(s.screen) ? T.accText : T.muted,
+      tabHome: ['home', 'gym', 'profile', 'notifs'].includes(s.screen) ? T.accText : T.muted, tabRoutes: ['walls', 'routes', 'route'].includes(s.screen) ? T.accText : T.muted,
       tabUpload: s.screen === 'upload' ? T.accText : T.muted, tabProfile: s.screen === 'profile' ? T.accText : T.muted,
       myColor: me.color, myInitials, meName: me.name, meHandle: me.handle, meBio: me.bio, meStyle: me.style,
 
