@@ -87,6 +87,17 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
         <div style="font-size:12px;color:{{t.muted}}">What people see. You can change it anytime.</div>
       </div>
     </sc-if>
+    <sc-if value="{{isSignup}}" hint-placeholder-val="{{true}}">
+      <div role="group" aria-labelledby="ct-style-lbl" style="display:flex;flex-direction:column;gap:8px">
+        <div id="ct-style-lbl" style="font-size:14px;font-weight:600">What's your climbing style?</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <sc-for list="{{signupStyles}}" as="c" hint-placeholder-count="5">
+            <button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height:42px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;background:{{c.bg}};color:{{c.fg}};border:1px solid {{c.bd}}">{{c.label}}</button>
+          </sc-for>
+        </div>
+        <div style="font-size:12px;color:{{t.muted}}">Shows on your profile. You can change it anytime.</div>
+      </div>
+    </sc-if>
     <div style="display:flex;flex-direction:column;gap:6px">
       <label for="ct-pass" style="font-size:14px;font-weight:600">Password</label>
       <div style="display:flex;gap:8px">
@@ -112,12 +123,13 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
 <sc-if value="{{isChat}}" hint-placeholder-val="{{false}}">
 <div style="height:calc(var(--vh,1vh)*100);display:flex;flex-direction:column;background:{{t.bg}}">
   <header style="flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid {{t.line}};background:{{t.surf}}">
-    <button aria-label="Back to Las Rocas" onClick="{{openGym}}" style="width:44px;height:44px;border:none;background:none;color:{{t.text}};display:flex;align-items:center;justify-content:center;margin-left:-6px">
+    <button aria-label="{{chatBackLabel}}" onClick="{{leaveChat}}" style="width:44px;height:44px;border:none;background:none;color:{{t.text}};display:flex;align-items:center;justify-content:center;margin-left:-6px">
       <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
     </button>
-    <span style="width:40px;height:40px;border-radius:12px;background:#E6CCAA;color:#0E1A2F;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 20l6.5-11 4 6.5 2.5-4L21 20z"/></svg></span>
+    <sc-if value="{{notDM}}" hint-placeholder-val="{{true}}"><span style="width:40px;height:40px;border-radius:12px;background:#E6CCAA;color:#0E1A2F;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 20l6.5-11 4 6.5 2.5-4L21 20z"/></svg></span></sc-if>
+    <sc-if value="{{isDM}}" hint-placeholder-val="{{false}}"><span onClick="{{openDmP}}" style="width:40px;height:40px;border-radius:50%;background:{{dmAv}};color:#0E1A2F;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{dmIni}}</span></sc-if>
     <div style="flex:1;min-width:0">
-      <div style="font-family:Poppins,sans-serif;font-size:17px;font-weight:800;text-transform:uppercase;line-height:1.1">Las Rocas</div>
+      <div style="font-family:Poppins,sans-serif;font-size:17px;font-weight:800;text-transform:uppercase;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{chatTitle}}</div>
       <div style="font-size:12px;color:{{t.muted}}">{{chatSub}}</div>
     </div>
   </header>
@@ -130,7 +142,14 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
           <sc-if value="{{m.avatarSpace}}" hint-placeholder-val="{{false}}"><span style="width:30px;flex:none"></span></sc-if>
           <div style="display:flex;flex-direction:column;gap:3px;align-items:{{m.align}};min-width:0">
             <sc-if value="{{m.showName}}" hint-placeholder-val="{{true}}"><span onClick="{{m.openP}}" style="font-size:12px;font-weight:600;color:{{t.muted}};padding:0 6px;cursor:pointer">{{m.name}}</span></sc-if>
-            <div style="background:{{m.bg}};color:{{m.fg}};border:1px solid {{m.bd}};border-radius:18px;padding:{{m.pad}};max-width:100%;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;gap:6px">
+            <sc-if value="{{m.hasReply}}" hint-placeholder-val="{{false}}">
+              <button onClick="{{m.jumpReply}}" style="display:flex;flex-direction:column;align-items:{{m.align}};gap:2px;max-width:100%;border:none;background:none;padding:0 4px;color:{{t.muted}};text-align:left;cursor:pointer">
+                <span style="font-size:11px;font-weight:600;display:flex;align-items:center;gap:4px"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v5"/></svg>{{m.replyHead}}</span>
+                <span style="font-size:13px;line-height:1.35;border:1px solid {{t.line2}};border-radius:14px;padding:6px 11px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0.85">{{m.replySnip}}</span>
+              </button>
+            </sc-if>
+            <div style="position:relative;max-width:100%;margin-top:{{m.rxTop}}">
+            <div id="{{m.domId}}" onTouchStart="{{m.holdStart}}" onTouchEnd="{{m.holdEnd}}" onTouchMove="{{m.holdEnd}}" onTouchCancel="{{m.holdEnd}}" onContextMenu="{{m.holdCtx}}" style="background:{{m.bg}};color:{{m.fg}};border:1px solid {{m.bd}};border-radius:18px;padding:{{m.pad}};max-width:100%;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;gap:6px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;box-shadow:{{m.ring}};transition:box-shadow 0.3s">
               <sc-if value="{{m.isPhoto}}" hint-placeholder-val="{{false}}"><button onClick="{{m.openPhoto}}" aria-label="Open photo" style="padding:0;border:none;background:none;display:block"><img src="{{m.media}}" alt="Photo from {{m.name}}" style="display:block;width:230px;max-width:100%;max-height:300px;object-fit:cover;border-radius:14px"></button></sc-if>
               <sc-if value="{{m.isVideo}}" hint-placeholder-val="{{false}}"><video src="{{m.media}}" controls="{{true}}" playsinline="{{true}}" preload="metadata" style="display:block;width:230px;max-width:100%;height:290px;object-fit:cover;background:#000;border-radius:14px"></video></sc-if>
               <sc-if value="{{m.isClimb}}" hint-placeholder-val="{{false}}">
@@ -154,14 +173,17 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
               <sc-if value="{{m.removed}}" hint-placeholder-val="{{false}}"><span style="font-size:14px;font-style:italic;color:{{t.muted}};padding:4px 6px">{{m.removedText}}</span></sc-if>
               <sc-if value="{{m.hasText}}" hint-placeholder-val="{{true}}"><span style="font-size:15px;line-height:1.4;white-space:pre-wrap;word-break:break-word;padding:{{m.textPad}}">{{m.body}}</span></sc-if>
             </div>
+            <sc-if value="{{m.hasRx}}" hint-placeholder-val="{{false}}"><button onClick="{{m.openRx}}" aria-label="Reactions {{m.rxText}}" style="position:absolute;top:-16px;{{m.rxSide}};min-width:30px;height:28px;padding:0 8px;border-radius:999px;border:2px solid {{t.bg}};background:{{t.surf2}};color:{{t.text}};font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:2px;box-shadow:0 1px 4px rgba(0,0,0,0.15);white-space:nowrap">{{m.rxText}}</button></sc-if>
+            </div>
             <div style="display:flex;align-items:center;gap:4px;flex-direction:{{m.dir}}">
               <span style="font-size:11px;color:{{t.muted}};padding:0 6px">{{m.time}}</span>
-              <sc-if value="{{true}}" hint-placeholder-val="{{true}}"><button onClick="{{m.openMenu}}" aria-label="Message options" style="width:32px;height:24px;border:none;border-radius:8px;background:transparent;color:{{t.muted}};display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></sc-if>
+              <button onClick="{{m.openMenu}}" aria-label="React or reply to this message" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);border:0;padding:0">More</button>
             </div>
           </div>
         </div>
       </div>
     </sc-for>
+    <sc-if value="{{chatHasMsgs}}" hint-placeholder-val="{{true}}"><div style="align-self:center;margin:4px 0 6px;font-size:12px;color:{{t.muted}};flex:none">Hold any message to react or reply</div></sc-if>
     <sc-if value="{{chatMore}}" hint-placeholder-val="{{false}}">
       <button onClick="{{loadEarlier}}" style="align-self:center;margin:4px 0 8px;height:36px;padding:0 14px;border-radius:999px;border:1px solid {{t.line2}};background:{{t.surf}};color:{{t.text}};font-size:13px;font-weight:600;flex:none">{{loadEarlierLabel}}</button>
     </sc-if>
@@ -174,10 +196,20 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
     </sc-if>
   </div>
   <sc-if value="{{canChat}}" hint-placeholder-val="{{true}}">
+    <sc-if value="{{replyOpen}}" hint-placeholder-val="{{false}}">
+      <div style="flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px 0 16px;background:{{t.surf}};border-top:1px solid {{t.line}}">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C98E4E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v5"/></svg>
+        <div style="flex:1;min-width:0;border-left:3px solid #C98E4E;padding-left:8px">
+          <div style="font-size:12px;font-weight:700;color:{{t.accText}}">{{replyBarName}}</div>
+          <div style="font-size:13px;color:{{t.muted}};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{replyBarText}}</div>
+        </div>
+        <button type="button" onClick="{{cancelReply}}" aria-label="Cancel reply" style="width:36px;height:36px;border-radius:50%;border:none;background:{{t.surf2}};color:{{t.text}};display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+    </sc-if>
     <form onSubmit="{{sendChat}}" style="flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid {{t.line}};background:{{t.surf}}">
       <button type="button" onClick="{{openAttach}}" aria-label="Share a photo, video or climb" style="width:44px;height:44px;border-radius:50%;border:1px solid #D4B48B;background:#E6CCAA;color:#0E1A2F;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
       <label for="ct-chat" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Message</label>
-      <input id="ct-chat" value="{{chatDraft}}" onChange="{{onChatDraft}}" placeholder="Message Las Rocas…" autocomplete="off" style="flex:1;min-width:0;height:44px;box-sizing:border-box;border-radius:22px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};padding:0 16px;font-size:16px;outline-color:#C98E4E">
+      <input id="ct-chat" value="{{chatDraft}}" onChange="{{onChatDraft}}" placeholder="{{chatPlaceholder}}" autocomplete="off" style="flex:1;min-width:0;height:44px;box-sizing:border-box;border-radius:22px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};padding:0 16px;font-size:16px;outline-color:#C98E4E">
       <button type="submit" aria-label="Send" style="width:44px;height:44px;border-radius:50%;border:none;background:#102B47;color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-7z"/></svg></button>
     </form>
   </sc-if>
@@ -197,7 +229,13 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
       </div>
       <span style="font-family:Poppins,sans-serif;font-size:22px;font-weight:500;letter-spacing:0.08em;text-transform:lowercase">climb time</span>
     </div>
+    <div style="display:flex;align-items:center;gap:10px">
+    <button aria-label="{{bellLabel}}" onClick="{{openNotifs}}" style="position:relative;width:44px;height:44px;border-radius:50%;border:1px solid {{t.line}};background:{{t.surf}};color:{{t.text}};display:flex;align-items:center;justify-content:center;padding:0">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+      <sc-if value="{{hasNotifBadge}}" hint-placeholder-val="{{false}}"><span style="position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#EF4444;color:#FFFFFF;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid {{t.bg}}">{{notifBadge}}</span></sc-if>
+    </button>
     <button aria-label="Open your profile" onClick="{{goProfile}}" style="width:44px;height:44px;border-radius:50%;border:2px solid {{t.line}};background:{{myColor}};color:#0E1A2F;font-weight:700;font-size:15px;padding:0;overflow:hidden"><sc-if value="{{hasPhoto}}" hint-placeholder-val="{{false}}"><img src="{{photoUrl}}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></sc-if><sc-if value="{{noPhoto}}" hint-placeholder-val="{{true}}">{{myInitials}}</sc-if></button>
+    </div>
   </header>
   <div>
     <h1 style="margin:0;font-family:Poppins,sans-serif;font-size:30px;line-height:1.1;font-weight:800;text-transform:uppercase;letter-spacing:-0.01em;letter-spacing:-0.01em">Who's climbing tonight?</h1>
@@ -307,10 +345,10 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
         <div style="display:flex;align-items:center;gap:10px;background:{{t.surf2}};border-radius:12px;padding:12px 14px;font-size:14px"><span style="width:8px;height:8px;border-radius:50%;background:#F87171;flex:none"></span><span><strong style="font-weight:600">Closed right now.</strong> {{closedNote}}</span></div>
       </sc-if>
       <sc-if value="{{hasPlan}}" hint-placeholder-val="{{false}}">
-        <div style="display:flex;align-items:center;gap:12px;background:{{t.accTint}};border:1px solid {{t.accLine}};border-radius:14px;padding:12px 14px">
-          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:15px">You're heading in</div><div style="font-size:13px;color:{{t.muted}};margin-top:2px">{{planText}}</div></div>
-          <button onClick="{{cancelPlan}}" style="height:40px;padding:0 12px;border-radius:10px;border:1px solid {{t.line2}};background:transparent;color:{{t.text}};font-weight:600;font-size:13px;flex:none">Cancel</button>
+        <div style="display:flex;align-items:center;gap:8px;background:{{t.accTint}};border:1px solid {{t.accLine}};border-radius:12px;padding:6px 6px 6px 10px">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <div style="flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><strong style="font-weight:600">Heading in</strong> <span style="color:{{t.muted}}">· {{planText}}</span></div>
+          <button onClick="{{cancelPlan}}" style="height:32px;padding:0 10px;border-radius:8px;border:1px solid {{t.line2}};background:transparent;color:{{t.text}};font-weight:600;font-size:12px;flex:none">Cancel</button>
         </div>
       </sc-if>
       <sc-if value="{{noPlan}}" hint-placeholder-val="{{true}}">
@@ -864,6 +902,106 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
 </div>
 </sc-if>
 
+<!-- NOTIFICATIONS -->
+<sc-if value="{{isNotifs}}" hint-placeholder-val="{{false}}">
+<div class="ct-scroll" style="height:calc(var(--vh,1vh)*100 - 76px - env(safe-area-inset-bottom));overflow-y:auto;box-sizing:border-box;padding:12px 20px 28px;display:flex;flex-direction:column;gap:14px">
+  <header style="display:flex;align-items:center;gap:6px">
+    <button aria-label="Back" onClick="{{notifsBack}}" style="width:44px;height:44px;margin-left:-12px;border:none;background:none;color:{{t.text}};display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 style="flex:1;margin:0;font-family:Poppins,sans-serif;font-size:26px;font-weight:800;text-transform:uppercase">Notifications</h1>
+    <sc-if value="{{hasNotifItems}}" hint-placeholder-val="{{false}}"><button onClick="{{clearNotifs}}" style="height:36px;padding:0 12px;border-radius:999px;border:1px solid {{t.line2}};background:{{t.surf}};color:{{t.text}};font-size:13px;font-weight:600">Clear</button></sc-if>
+  </header>
+  <sc-if value="{{noNotifs}}" hint-placeholder-val="{{false}}">
+    <div style="margin-top:40px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;color:{{t.muted}}">
+      <span style="width:56px;height:56px;border-radius:16px;background:{{t.surf2}};color:{{t.text}};display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>
+      <span style="font-size:16px;font-weight:700;color:{{t.text}}">No notifications yet</span>
+      <span style="font-size:14px;max-width:280px;line-height:1.4">When people like or comment on your beta, or reply and react to your messages, it shows up here.</span>
+    </div>
+  </sc-if>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <sc-for list="{{notifItems}}" as="n" hint-placeholder-count="4">
+      <div style="display:flex;align-items:center;gap:12px;background:{{n.bg}};border:1px solid {{t.line}};border-radius:16px;padding:10px 12px">
+        <span onClick="{{n.openP}}" style="position:relative;width:44px;height:44px;border-radius:50%;background:{{n.color}};color:#0E1A2F;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{n.initials}}<span style="position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;background:{{t.surf}};border:1px solid {{t.line}};font-size:12px;display:flex;align-items:center;justify-content:center">{{n.badge}}</span></span>
+        <button onClick="{{n.open}}" style="flex:1;min-width:0;border:none;background:none;padding:0;color:{{t.text}};text-align:left;display:flex;flex-direction:column;gap:2px">
+          <span style="font-size:14px;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">{{n.text}}</span>
+          <span style="font-size:12px;color:{{t.muted}}">{{n.when}}</span>
+        </button>
+        <sc-if value="{{n.hi}}" hint-placeholder-val="{{false}}"><span aria-label="New" style="width:10px;height:10px;border-radius:50%;background:#3B82F6;flex:none"></span></sc-if>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</sc-if>
+
+<!-- FRIENDS -->
+<sc-if value="{{isFriends}}" hint-placeholder-val="{{false}}">
+<div class="ct-scroll" style="height:calc(var(--vh,1vh)*100 - 76px - env(safe-area-inset-bottom));overflow-y:auto;box-sizing:border-box;padding:20px 20px 28px;display:flex;flex-direction:column;gap:16px">
+  <h1 style="margin:0;font-family:Poppins,sans-serif;font-size:30px;font-weight:800;text-transform:uppercase">Friends</h1>
+  <div style="background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px">
+    <form onSubmit="{{addFriend}}" style="display:flex;flex-direction:column;gap:8px">
+      <label for="ct-friend" style="font-size:14px;font-weight:600">Add a friend</label>
+      <div style="display:flex;gap:8px">
+        <input id="ct-friend" value="{{friendDraft}}" onChange="{{onFriendDraft}}" placeholder="@username" autocapitalize="none" style="flex:1;min-width:0;height:46px;box-sizing:border-box;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};padding:0 14px;font-size:16px;outline-color:#C98E4E">
+        <button type="submit" style="height:46px;padding:0 16px;border-radius:12px;border:none;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:14px">Send request</button>
+      </div>
+      <sc-if value="{{hasFriendMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="font-size:13px;color:{{friendMsgColor}}">{{friendMsg}}</div></sc-if>
+    </form>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span style="flex:1;min-width:0;height:40px;box-sizing:border-box;border-radius:12px;border:1px dashed {{t.line2}};padding:0 12px;display:flex;align-items:center;font-size:13px;color:{{t.soft}};overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{inviteLink}}</span>
+      <button onClick="{{copyInvite}}" style="height:40px;padding:0 12px;border-radius:12px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};font-weight:600;font-size:13px;flex:none">{{copyLabel}}</button>
+      <sc-if value="{{canShare}}" hint-placeholder-val="{{false}}"><button onClick="{{shareInvite}}" aria-label="Share your invite link" style="height:40px;width:40px;border-radius:12px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v7h14v-7"/></svg></button></sc-if>
+    </div>
+    <div style="font-size:12px;color:{{t.muted}}">Anyone who opens your link gets a friend request from you.</div>
+  </div>
+  <sc-if value="{{hasIncoming}}" hint-placeholder-val="{{false}}">
+    <h2 style="margin:4px 0 0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.muted}}">Friend requests</h2>
+    <sc-for list="{{incoming}}" as="q" hint-placeholder-count="1">
+      <div style="display:flex;align-items:center;gap:12px;background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:10px 12px">
+        <span onClick="{{q.openP}}" style="width:44px;height:44px;border-radius:50%;background:{{q.color}};color:#0E1A2F;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{q.initials}}</span>
+        <div onClick="{{q.openP}}" style="flex:1;min-width:0;cursor:pointer"><div style="font-weight:600;font-size:15px">{{q.name}}</div><div style="font-size:12px;color:{{t.muted}}">{{q.handle}} · {{q.when}}</div></div>
+        <button onClick="{{q.accept}}" style="height:38px;padding:0 14px;border-radius:10px;border:none;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:13px;flex:none">Accept</button>
+        <button onClick="{{q.decline}}" aria-label="Decline" style="height:38px;padding:0 10px;border-radius:10px;border:1px solid {{t.line2}};background:transparent;color:{{t.text}};font-weight:600;font-size:13px;flex:none">Decline</button>
+      </div>
+    </sc-for>
+  </sc-if>
+  <h2 style="margin:4px 0 0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.muted}}">Your friends</h2>
+  <sc-if value="{{noFriendRows}}" hint-placeholder-val="{{false}}"><div style="font-size:14px;color:{{t.muted}};background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:14px;text-align:center">No friends yet. Send a request or share your link.</div></sc-if>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <sc-for list="{{friendRows}}" as="f" hint-placeholder-count="3">
+      <div style="display:flex;align-items:center;gap:12px;background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:10px 12px">
+        <span style="position:relative;flex:none"><span onClick="{{f.openP}}" style="width:44px;height:44px;border-radius:50%;background:{{f.color}};color:#0E1A2F;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{f.initials}}</span><sc-if value="{{f.hasDot}}" hint-placeholder-val="{{false}}"><span style="position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:{{f.dot}};border:2px solid {{t.surf}}"></span></sc-if></span>
+        <button onClick="{{f.message}}" style="flex:1;min-width:0;border:none;background:none;padding:0;text-align:left;color:{{t.text}};display:flex;flex-direction:column;gap:2px">
+          <span style="display:flex;align-items:center;gap:6px"><span style="font-weight:600;font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{f.name}}</span><span style="font-size:11px;color:{{t.muted}};flex:none">{{f.when}}</span></span>
+          <span style="font-size:13px;font-weight:{{f.subWeight}};color:{{f.subColor}};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{f.sub}}</span>
+        </button>
+        <sc-if value="{{f.hasUnread}}" hint-placeholder-val="{{false}}"><span style="min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:#3B82F6;color:#FFFFFF;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">{{f.unread}}</span></sc-if>
+        <button onClick="{{f.message}}" aria-label="Message {{f.name}}" style="width:40px;height:40px;border-radius:50%;border:none;background:#E6CCAA;color:#0E1A2F;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
+        <button onClick="{{f.more}}" aria-label="{{f.moreLabel}}" style="width:36px;height:40px;border:none;background:none;color:{{t.muted}};display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+      </div>
+    </sc-for>
+  </div>
+  <sc-if value="{{hasOutgoing}}" hint-placeholder-val="{{false}}">
+    <h2 style="margin:4px 0 0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.muted}}">Requests you sent</h2>
+    <sc-for list="{{outgoing}}" as="q" hint-placeholder-count="1">
+      <div style="display:flex;align-items:center;gap:12px;background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:10px 12px">
+        <span onClick="{{q.openP}}" style="width:44px;height:44px;border-radius:50%;background:{{q.color}};color:#0E1A2F;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer">{{q.initials}}</span>
+        <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:15px">{{q.name}}</div><div style="font-size:12px;color:{{t.muted}}">{{q.handle}} · waiting</div></div>
+        <button onClick="{{q.cancel}}" style="height:38px;padding:0 12px;border-radius:10px;border:1px solid {{t.line2}};background:transparent;color:{{t.text}};font-weight:600;font-size:13px;flex:none">Cancel</button>
+      </div>
+    </sc-for>
+  </sc-if>
+  <sc-if value="{{hasBlocked}}" hint-placeholder-val="{{false}}">
+    <h2 style="margin:4px 0 0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.muted}}">Blocked</h2>
+    <sc-for list="{{blockedRows}}" as="q" hint-placeholder-count="1">
+      <div style="display:flex;align-items:center;gap:12px;background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:10px 12px">
+        <span style="width:44px;height:44px;border-radius:50%;background:{{q.color}};color:#0E1A2F;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;opacity:0.5">{{q.initials}}</span>
+        <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:15px">{{q.name}}</div><div style="font-size:12px;color:{{t.muted}}">{{q.handle}}</div></div>
+        <button onClick="{{q.unblock}}" style="height:38px;padding:0 12px;border-radius:10px;border:1px solid {{t.line2}};background:transparent;color:{{t.text}};font-weight:600;font-size:13px;flex:none">Unblock</button>
+      </div>
+    </sc-for>
+  </sc-if>
+</div>
+</sc-if>
+
 <!-- PERSON -->
 <sc-if value="{{isPerson}}" hint-placeholder-val="{{false}}">
 <div class="ct-scroll" style="height:calc(var(--vh,1vh)*100 - 76px - env(safe-area-inset-bottom));overflow-y:auto;box-sizing:border-box;padding:12px 20px 28px;display:flex;flex-direction:column;gap:18px">
@@ -879,7 +1017,13 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
     <sc-if value="{{ps.hasStatus}}" hint-placeholder-val="{{false}}"><span style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;background:{{t.surf}};border:1px solid {{t.line}};border-radius:999px;padding:5px 12px"><span style="width:8px;height:8px;border-radius:50%;background:{{ps.statusColor}}"></span>{{ps.status}}</span></sc-if>
     <sc-if value="{{ps.hasBio}}" hint-placeholder-val="{{false}}"><div style="font-size:14px;color:{{t.soft}};text-align:center;line-height:1.4;max-width:320px">{{ps.bio}}</div></sc-if>
     <sc-if value="{{ps.notFriend}}" hint-placeholder-val="{{true}}"><button onClick="{{ps.addFriend}}" style="height:44px;padding:0 20px;border-radius:999px;border:none;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:15px">Add friend</button></sc-if>
-    <sc-if value="{{ps.isFriend}}" hint-placeholder-val="{{false}}"><button onClick="{{ps.removeFriend}}" style="height:44px;padding:0 20px;border-radius:999px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};font-weight:600;font-size:15px">Friends ✓</button></sc-if>
+    <sc-if value="{{ps.isFriend}}" hint-placeholder-val="{{false}}"><div style="display:flex;gap:8px">
+      <button onClick="{{ps.message}}" style="height:44px;padding:0 20px;border-radius:999px;border:none;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>Message</button>
+      <button onClick="{{ps.removeFriend}}" style="height:44px;padding:0 16px;border-radius:999px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};font-weight:600;font-size:15px">Friends ✓</button>
+    </div></sc-if>
+    <sc-if value="{{ps.reqOut}}" hint-placeholder-val="{{false}}"><span style="height:40px;padding:0 16px;border-radius:999px;border:1px solid {{t.line2}};color:{{t.muted}};font-weight:600;font-size:14px;display:flex;align-items:center">Request sent</span></sc-if>
+    <sc-if value="{{ps.reqIn}}" hint-placeholder-val="{{false}}"><button onClick="{{ps.addFriend}}" style="height:44px;padding:0 20px;border-radius:999px;border:none;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:15px">Accept friend request</button></sc-if>
+    <sc-if value="{{ps.blocked}}" hint-placeholder-val="{{false}}"><button onClick="{{ps.unblock}}" style="height:44px;padding:0 20px;border-radius:999px;border:1px solid {{t.badLine}};background:{{t.badTint}};color:{{t.badText}};font-weight:600;font-size:15px">Blocked · Unblock</button></sc-if>
   </header>
   <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
     <div style="background:{{t.surf}};border:1px solid {{t.line}};border-radius:14px;padding:12px;text-align:center"><div style="font-family:Poppins,sans-serif;font-size:22px;font-weight:700">{{ps.sendsN}}</div><div style="font-size:12px;color:{{t.muted}}">Climbs logged</div></div>
@@ -917,12 +1061,14 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
     </div>
   </sc-if>
   <sc-if value="{{ps.noActivity}}" hint-placeholder-val="{{false}}"><div style="font-size:14px;color:{{t.muted}};background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:14px;text-align:center">No climbs posted or logged yet.</div></sc-if>
+  <sc-if value="{{ps.notBlocked}}" hint-placeholder-val="{{true}}"><button onClick="{{ps.block}}" style="align-self:center;height:40px;padding:0 14px;border:none;background:none;color:{{t.badText}};font-weight:600;font-size:14px">Block {{ps.name}}</button></sc-if>
 </div>
 </sc-if>
 
 <!-- PROFILE -->
 <sc-if value="{{isProfile}}" hint-placeholder-val="{{false}}">
-<div class="ct-scroll" style="height:calc(var(--vh,1vh)*100 - 76px - env(safe-area-inset-bottom));overflow-y:auto;box-sizing:border-box;padding:20px 20px 28px;display:flex;flex-direction:column;gap:18px">
+<div class="ct-scroll" style="height:calc(var(--vh,1vh)*100 - 76px - env(safe-area-inset-bottom));overflow-y:auto;box-sizing:border-box;padding:20px 20px 28px;display:flex;flex-direction:column;gap:18px;position:relative">
+  <button onClick="{{openSettings}}" aria-label="Settings" style="position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:1px solid {{t.line}};background:{{t.surf}};color:{{t.text}};display:flex;align-items:center;justify-content:center;z-index:2"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <header style="display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:8px">
     <div style="width:104px;height:104px;border-radius:50%;overflow:hidden;border:3px solid #C98E4E;flex:none">
       <sc-if value="{{hasPhoto}}" hint-placeholder-val="{{false}}"><img src="{{photoUrl}}" alt="Your profile photo" style="width:100%;height:100%;object-fit:cover;display:block"></sc-if>
@@ -962,30 +1108,11 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
       </sc-for>
     </div>
   </sc-if>
-  <h2 style="margin:4px 0 0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.muted}}">Friends · {{friendCount}}</h2>
-  <div style="background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px">
-    <form onSubmit="{{addFriend}}" style="display:flex;flex-direction:column;gap:8px">
-      <label for="ct-friend" style="font-size:14px;font-weight:600">Add by username</label>
-      <div style="display:flex;gap:8px">
-        <input id="ct-friend" value="{{friendDraft}}" onChange="{{onFriendDraft}}" placeholder="@username" autocapitalize="none" style="flex:1;min-width:0;height:46px;box-sizing:border-box;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};padding:0 14px;font-size:16px;outline-color:#C98E4E">
-        <button type="submit" style="height:46px;padding:0 16px;border-radius:12px;border:none;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:14px">Add</button>
-      </div>
-      <sc-if value="{{hasFriendMsg}}" hint-placeholder-val="{{false}}"><div style="font-size:13px;color:{{friendMsgColor}}">{{friendMsg}}</div></sc-if>
-          </form>
-    <div style="height:1px;background:{{t.line}}"></div>
-    <div style="display:flex;flex-direction:column;gap:8px">
-      <div style="font-size:14px;font-weight:600">Or share your invite link</div>
-      <div style="display:flex;gap:8px;align-items:center">
-        <span style="flex:1;min-width:0;height:44px;box-sizing:border-box;border-radius:12px;border:1px dashed {{t.line2}};padding:0 12px;display:flex;align-items:center;font-size:14px;color:{{t.soft}};overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{inviteLink}}</span>
-        <button onClick="{{copyInvite}}" style="height:44px;padding:0 14px;border-radius:12px;border:1px solid {{t.line2}};background:{{t.surf2}};color:{{t.text}};font-weight:600;font-size:14px;flex:none">{{copyLabel}}</button>
-      </div>
-    </div>
-    <div style="display:flex;flex-wrap:wrap;gap:8px">
-      <sc-for list="{{friendChips}}" as="f" hint-placeholder-count="5">
-        <span onClick="{{f.openP}}" style="cursor:pointer;display:flex;align-items:center;gap:6px;background:{{t.surf2}};border:1px solid {{t.line}};border-radius:999px;padding:3px 10px 3px 3px;font-size:13px;font-weight:600"><span onClick="{{f.openP}}" style="width:26px;height:26px;border-radius:50%;background:{{f.color}};color:#0E1A2F;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer">{{f.initials}}</span>{{f.name}}</span>
-      </sc-for>
-    </div>
-  </div>
+  <button onClick="{{goFriends}}" style="display:flex;align-items:center;gap:12px;background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:14px;color:{{t.text}};text-align:left;width:100%">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex:none"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M19 8v6M16 11h6"/></svg>
+    <span style="flex:1;font-size:15px;font-weight:600">Friends · {{friendCount}}</span>
+    <span style="font-size:14px;font-weight:600;color:{{t.accText}}">Manage ›</span>
+  </button>
   <h2 style="margin:4px 0 0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.muted}}">Settings</h2>
   <div style="display:flex;flex-direction:column;gap:8px">
     <div style="font-size:14px;font-weight:600">Appearance</div>
@@ -1096,7 +1223,7 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
 
 <!-- TAB BAR -->
 <sc-if value="{{showNav}}" hint-placeholder-val="{{true}}">
-<nav aria-label="Main" style="height:calc(76px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);flex:none;box-sizing:border-box;border-top:1px solid {{t.line}};background:{{t.nav}};display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 8px 0">
+<nav aria-label="Main" style="height:calc(76px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);flex:none;box-sizing:border-box;border-top:1px solid {{t.line}};background:{{t.nav}};display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px 0">
   <button onClick="{{goHome}}" style="height:56px;border:none;background:none;color:{{tabHome}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600">
     <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.2c2.1.7 3.5 2.8 3.5 5.8"/></svg>Climbers
   </button>
@@ -1105,6 +1232,9 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
   </button>
   <button onClick="{{goUpload}}" style="height:56px;border:none;background:none;color:{{tabUpload}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600">
     <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>Post
+  </button>
+  <button onClick="{{goFriends}}" style="height:56px;border:none;background:none;color:{{tabFriends}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600">
+    <span style="position:relative;display:flex"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M19 8v6M16 11h6"/></svg><sc-if value="{{hasFriendsBadge}}" hint-placeholder-val="{{false}}"><span aria-label="{{friendsBadgeLabel}}" style="position:absolute;top:-4px;right:-8px;min-width:16px;height:16px;border-radius:8px;background:#EF4444;color:#FFFFFF;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;box-sizing:border-box">{{friendsBadge}}</span></sc-if></span>Friends
   </button>
   <button onClick="{{goProfile}}" style="height:56px;border:none;background:none;color:{{tabProfile}};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600">
     <span style="position:relative;display:flex"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><sc-if value="{{hasReports}}" hint-placeholder-val="{{false}}"><span aria-label="{{reportCount}} reports" style="position:absolute;top:-4px;right:-8px;min-width:16px;height:16px;border-radius:8px;background:#DC2626;color:#FFFFFF;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;box-sizing:border-box">{{reportCount}}</span></sc-if></span>Profile
@@ -1207,26 +1337,94 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
 
 <!-- CHAT: MESSAGE OPTIONS -->
 <sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}">
-  <div style="position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(5,6,8,0.6);display:flex;flex-direction:column;justify-content:flex-end;z-index:8">
-    <div role="dialog" aria-modal="true" aria-label="Message options" style="background:{{t.surf}};color:{{t.text}};border-top:1px solid {{t.line}};border-radius:24px 24px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;max-height:80%;box-sizing:border-box">
-      <div style="width:40px;height:5px;border-radius:3px;background:{{t.line2}};align-self:center"></div>
-      <div style="display:flex;align-items:center;gap:10px">
-        <span style="width:36px;height:36px;background:{{mm.color}};font-size:12px;border-radius:50%;color:#0E1A2F;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">{{mm.initials}}</span>
-        <div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:700">{{mm.name}}</div><div style="font-size:12px;color:{{t.muted}}">{{mm.status}}</div></div>
+  <div onClick="{{closeMenuBg}}" role="dialog" aria-modal="true" aria-label="Message options" style="position:absolute;top:0;right:0;bottom:0;left:0;z-index:8;background:rgba(14,26,46,0.35);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:flex;flex-direction:column;justify-content:center;align-items:{{mx.align}};gap:10px;padding:16px;box-sizing:border-box;overflow-y:auto">
+    <sc-if value="{{mx.canChat}}" hint-placeholder-val="{{true}}">
+      <div class="ct-scroll" style="display:flex;gap:2px;max-width:100%;overflow-x:auto;background:{{t.surf}};border:1px solid {{t.line}};border-radius:999px;padding:5px 6px;box-shadow:0 8px 24px rgba(0,0,0,0.2);flex:none;box-sizing:border-box">
+        <sc-for list="{{mx.emojis}}" as="x" hint-placeholder-count="8">
+          <button onClick="{{x.pick}}" aria-label="{{x.label}}" aria-pressed="{{x.on}}" style="width:42px;height:42px;border-radius:50%;border:none;background:{{x.bg}};font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center;flex:none;padding:0">{{x.e}}</button>
+        </sc-for>
       </div>
-      <sc-if value="{{mm.canDelete}}" hint-placeholder-val="{{true}}"><button onClick="{{mm.del}}" style="display:flex;align-items:center;gap:12px;min-height:52px;border-radius:14px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};padding:0 14px;font-size:15px;font-weight:600;text-align:left;width:100%;box-sizing:border-box;cursor:pointer;position:relative"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Delete this message</button></sc-if>
-      <sc-if value="{{mm.canReport}}" hint-placeholder-val="{{false}}"><button onClick="{{mm.report}}" style="display:flex;align-items:center;gap:12px;min-height:52px;border-radius:14px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};padding:0 14px;font-size:15px;font-weight:600;text-align:left;width:100%;box-sizing:border-box;cursor:pointer;position:relative"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>Report this message</button></sc-if>
+    </sc-if>
+    <div style="display:flex;flex-direction:column;align-items:{{mx.align}};gap:3px;max-width:82%;flex:none">
+      <span style="font-size:12px;font-weight:600;color:#FFFFFF;padding:0 6px;text-shadow:0 1px 3px rgba(0,0,0,0.5)">{{mx.name}}</span>
+      <div style="background:{{mx.bg}};color:{{mx.fg}};border:1px solid {{mx.bd}};border-radius:18px;padding:9px 13px;font-size:15px;line-height:1.4;white-space:pre-wrap;word-break:break-word;max-height:30vh;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.25)">{{mx.text}}</div>
+    </div>
+    <div style="width:250px;max-width:100%;background:{{t.surf}};color:{{t.text}};border:1px solid {{t.line}};border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.2);flex:none;display:flex;flex-direction:column">
+      <sc-if value="{{mx.hasReactors}}" hint-placeholder-val="{{false}}">
+        <div style="padding:10px 16px;display:flex;flex-direction:column;gap:4px">
+          <sc-for list="{{mx.reactors}}" as="r" hint-placeholder-count="2"><div style="display:flex;align-items:center;gap:8px;font-size:14px"><span style="font-size:18px">{{r.emoji}}</span><span>{{r.name}}</span></div></sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{mx.canChat}}" hint-placeholder-val="{{true}}"><button onClick="{{mx.reply}}" style="display:flex;align-items:center;gap:12px;min-height:48px;border:none;border-top:1px solid {{t.line}};background:transparent;color:{{t.text}};padding:0 16px;font-size:16px;font-weight:500;text-align:left;width:100%;box-sizing:border-box;border-top:none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v5"/></svg>Reply</button></sc-if>
+      <sc-if value="{{mx.canCopy}}" hint-placeholder-val="{{true}}"><button onClick="{{mx.copy}}" style="display:flex;align-items:center;gap:12px;min-height:48px;border:none;border-top:1px solid {{t.line}};background:transparent;color:{{t.text}};padding:0 16px;font-size:16px;font-weight:500;text-align:left;width:100%;box-sizing:border-box"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="flex:none"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy</button></sc-if>
+      <sc-if value="{{mm.canReport}}" hint-placeholder-val="{{false}}"><button onClick="{{mm.report}}" style="display:flex;align-items:center;gap:12px;min-height:48px;border:none;border-top:1px solid {{t.line}};background:transparent;color:{{t.text}};padding:0 16px;font-size:16px;font-weight:500;text-align:left;width:100%;box-sizing:border-box"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>Report</button></sc-if>
+      <sc-if value="{{mm.canDelete}}" hint-placeholder-val="{{true}}"><button onClick="{{mm.del}}" style="display:flex;align-items:center;gap:12px;min-height:48px;border:none;border-top:1px solid {{t.line}};background:transparent;color:{{t.text}};padding:0 16px;font-size:16px;font-weight:500;text-align:left;width:100%;box-sizing:border-box;color:{{t.badText}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Delete</button></sc-if>
       <sc-if value="{{mm.canMod}}" hint-placeholder-val="{{false}}">
-        <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:{{t.accText}};margin-top:4px">Admin</div>
-        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+        <div style="border-top:1px solid {{t.line}};padding:10px 16px 4px;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:{{t.accText}}">Admin · {{mm.status}}</div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:4px 12px 12px">
           <sc-for list="{{mm.timeouts}}" as="o" hint-placeholder-count="3">
-            <button onClick="{{o.run}}" style="height:48px;border-radius:12px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2"><span style="font-size:11px;color:{{t.muted}}">Time out</span>{{o.label}}</button>
+            <button onClick="{{o.run}}" style="height:46px;border-radius:10px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2"><span style="font-size:10px;color:{{t.muted}}">Time out</span>{{o.label}}</button>
           </sc-for>
         </div>
-        <sc-if value="{{mm.notBanned}}" hint-placeholder-val="{{true}}"><button onClick="{{mm.ban}}" style="min-height:52px;border-radius:14px;border:1px solid {{t.badLine}};background:{{t.badTint}};color:{{t.badText}};font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Ban from chat</button></sc-if>
-        <sc-if value="{{mm.isBlocked}}" hint-placeholder-val="{{false}}"><button onClick="{{mm.lift}}" style="display:flex;align-items:center;gap:12px;min-height:52px;border-radius:14px;border:1px solid {{t.line}};background:{{t.surf2}};color:{{t.text}};padding:0 14px;font-size:15px;font-weight:600;text-align:left;width:100%;box-sizing:border-box;cursor:pointer;position:relative"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 12l5 5 9-10"/></svg>Let them chat again</button></sc-if>
+        <sc-if value="{{mm.notBanned}}" hint-placeholder-val="{{true}}"><button onClick="{{mm.ban}}" style="display:flex;align-items:center;gap:12px;min-height:48px;border:none;border-top:1px solid {{t.line}};background:transparent;color:{{t.text}};padding:0 16px;font-size:16px;font-weight:500;text-align:left;width:100%;box-sizing:border-box;color:{{t.badText}};font-weight:700"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Ban from chat</button></sc-if>
+        <sc-if value="{{mm.isBlocked}}" hint-placeholder-val="{{false}}"><button onClick="{{mm.lift}}" style="display:flex;align-items:center;gap:12px;min-height:48px;border:none;border-top:1px solid {{t.line}};background:transparent;color:{{t.text}};padding:0 16px;font-size:16px;font-weight:500;text-align:left;width:100%;box-sizing:border-box"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 12l5 5 9-10"/></svg>Let them chat again</button></sc-if>
       </sc-if>
-      <button onClick="{{closeMenu}}" style="height:44px;border:none;background:none;color:{{t.text}};font-weight:600;font-size:15px">Cancel</button>
+    </div>
+    <button onClick="{{closeMenu}}" style="height:40px;padding:0 18px;border-radius:999px;border:none;background:rgba(255,255,255,0.85);color:#0E1A2F;font-weight:600;font-size:14px;flex:none;align-self:center">Close</button>
+  </div>
+</sc-if>
+
+<!-- FRIEND MENU -->
+<sc-if value="{{fmOpen}}" hint-placeholder-val="{{false}}">
+  <div style="position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(5,6,8,0.6);display:flex;flex-direction:column;justify-content:flex-end;z-index:8">
+    <div role="dialog" aria-modal="true" aria-label="Friend options" style="background:{{t.surf}};color:{{t.text}};border-radius:24px 24px 0 0;padding:10px 0 calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column">
+      <div style="width:40px;height:5px;border-radius:3px;background:{{t.line2}};align-self:center;margin-bottom:8px"></div>
+      <div style="display:flex;align-items:center;gap:10px;padding:4px 16px 12px"><span style="width:40px;height:40px;border-radius:50%;background:{{fmColor}};color:#0E1A2F;font-weight:700;display:flex;align-items:center;justify-content:center">{{fmIni}}</span><span style="font-size:17px;font-weight:700">{{fmName}}</span></div>
+      <button onClick="{{fmMessage}}" style="display:flex;align-items:center;gap:12px;min-height:52px;border:none;border-top:1px solid {{t.line}};background:transparent;color:{{t.text}};padding:0 16px;font-size:16px;font-weight:500;text-align:left;width:100%;box-sizing:border-box">Message</button>
+      <button onClick="{{fmProfile}}" style="display:flex;align-items:center;gap:12px;min-height:52px;border:none;border-top:1px solid {{t.line}};background:transparent;color:{{t.text}};padding:0 16px;font-size:16px;font-weight:500;text-align:left;width:100%;box-sizing:border-box">View profile</button>
+      <button onClick="{{fmRemove}}" style="display:flex;align-items:center;gap:12px;min-height:52px;border:none;border-top:1px solid {{t.line}};background:transparent;color:{{t.text}};padding:0 16px;font-size:16px;font-weight:500;text-align:left;width:100%;box-sizing:border-box">Remove friend</button>
+      <button onClick="{{fmBlock}}" style="display:flex;align-items:center;gap:12px;min-height:52px;border:none;border-top:1px solid {{t.line}};background:transparent;color:{{t.text}};padding:0 16px;font-size:16px;font-weight:500;text-align:left;width:100%;box-sizing:border-box;color:{{t.badText}}">Block</button>
+      <button onClick="{{fmClose}}" style="display:flex;align-items:center;gap:12px;min-height:52px;border:none;border-top:1px solid {{t.line}};background:transparent;color:{{t.text}};padding:0 16px;font-size:16px;font-weight:500;text-align:left;width:100%;box-sizing:border-box;justify-content:center;font-weight:600">Cancel</button>
+    </div>
+  </div>
+</sc-if>
+
+<!-- SETTINGS -->
+<sc-if value="{{settingsOpen}}" hint-placeholder-val="{{false}}">
+  <div onClick="{{closeSettingsBg}}" style="position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(5,6,8,0.45);display:flex;flex-direction:column;justify-content:flex-end;z-index:8">
+    <div role="dialog" aria-modal="true" aria-label="Settings" style="height:66%;background:{{t.bg}};color:{{t.text}};border-radius:24px 24px 0 0;display:flex;flex-direction:column;box-shadow:0 -8px 30px rgba(0,0,0,0.25)">
+      <div style="flex:none;display:flex;align-items:center;padding:14px 16px 10px 20px;border-bottom:1px solid {{t.line}}">
+        <h2 style="flex:1;margin:0;font-family:Poppins,sans-serif;font-size:22px;font-weight:800;text-transform:uppercase">Settings</h2>
+        <button onClick="{{closeSettings}}" style="height:38px;padding:0 16px;border-radius:999px;border:none;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:14px">Done</button>
+      </div>
+      <div class="ct-scroll" style="flex:1;min-height:0;overflow-y:auto;padding:16px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px">
+        <div style="font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.muted}}">Phone alerts</div>
+        <div style="background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;flex:none">
+          <sc-if value="{{pushOn}}" hint-placeholder-val="{{false}}">
+            <div style="display:flex;align-items:center;gap:10px"><span style="width:10px;height:10px;border-radius:50%;background:#34D399;flex:none"></span><span style="flex:1;font-size:15px;font-weight:600">On for this phone</span><button onClick="{{disablePush}}" style="height:36px;padding:0 12px;border-radius:10px;border:1px solid {{t.line2}};background:transparent;color:{{t.text}};font-weight:600;font-size:13px">Turn off</button></div>
+          </sc-if>
+          <sc-if value="{{pushOff}}" hint-placeholder-val="{{true}}">
+            <div style="font-size:14px;line-height:1.4;color:{{t.soft}}">Get alerts on your lock screen, like a text, for the things you turn on below.</div>
+            <button onClick="{{enablePush}}" style="height:46px;border-radius:12px;border:none;background:#E6CCAA;color:#0E1A2F;font-weight:700;font-size:15px">Turn on phone alerts</button>
+          </sc-if>
+          <sc-if value="{{pushUnsupported}}" hint-placeholder-val="{{false}}">
+            <div style="font-size:14px;line-height:1.45;color:{{t.soft}}"><strong style="color:{{t.text}}">Add Climb Time to your Home Screen first.</strong> In Safari, tap Share → Add to Home Screen, open Climb Time from the new icon, then come back here. (Needs iOS 16.4 or newer.)</div>
+          </sc-if>
+          <sc-if value="{{pushDenied}}" hint-placeholder-val="{{false}}">
+            <div style="font-size:14px;line-height:1.45;color:{{t.soft}}"><strong style="color:{{t.text}}">Alerts are blocked.</strong> Open your phone's Settings → Notifications → Climb Time and turn on Allow Notifications.</div>
+          </sc-if>
+        </div>
+        <div style="font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{t.muted}};margin-top:4px">Notify me when</div>
+        <div style="background:{{t.surf}};border:1px solid {{t.line}};border-radius:16px;overflow:hidden;flex:none">
+          <sc-for list="{{notifToggles}}" as="g" hint-placeholder-count="7">
+            <button role="switch" aria-checked="{{g.on}}" onClick="{{g.toggle}}" style="display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:8px 14px;border:none;border-bottom:1px solid {{t.line}};background:transparent;color:{{t.text}};text-align:left;box-sizing:border-box">
+              <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">{{g.label}}</span><span style="font-size:12px;color:{{t.muted}}">{{g.sub}}</span></span>
+              <span style="width:50px;height:30px;border-radius:15px;background:{{g.track}};position:relative;flex:none;transition:background 0.2s"><span style="position:absolute;top:3px;left:{{g.knob}};width:24px;height:24px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,0.3);transition:left 0.2s"></span></span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="font-size:12px;color:{{t.muted}};line-height:1.4">Gym alerts only come from your friends. Switching something off stops it in the app's bell and on your lock screen.</div>
+      </div>
     </div>
   </div>
 </sc-if>
@@ -1330,8 +1528,8 @@ input::placeholder,textarea::placeholder{color:#93A1B8}
 <script src="vendor/preact.min.js"></script>
 <script src="vendor/supabase.min.js"></script>
 <script>window.CT_CONFIG = {"url": "https://qclpaztxepkjpykfnehn.supabase.co", "key": "sb_publishable_CDm0athp1NlO48YCZslFbw_q3E0oGF5"};</script>
-<script src="runtime.js?v=202612011017"></script>
-<script src="app.js?v=202612011017"></script>
+<script src="runtime.js?v=202612011343"></script>
+<script src="app.js?v=202612011343"></script>
 <script>startDC(Component);</script>
 </body>
 </html>

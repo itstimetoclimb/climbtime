@@ -10,7 +10,7 @@ class Component extends DCLogic {
       routeFilter: 'live', routeSort: 'recent', gradeDir: 'desc', wallTab: 'Gym',
       selectedId: null, vidIdx: 0, draft: '', pickColor: null,
       logOpen: false, logDraft: { grade: 4, attempts: 1, file: null, fileLabel: '' },
-      videoOpen: false, themeName: theme, chat: [], bans: [], chatLimit: 200, report: null, reportReason: null, reportNote: '', chatDraft: '', attachMode: null, menuMsg: null, confirm: null, photoOpen: null, lastSeenChat: this.load('ct_chat_seen') || 0, friendDraft: '', friendMsg: '', friendOk: true, copied: false,
+      videoOpen: false, themeName: theme, chat: [], bans: [], chatLimit: 200, room: 'Las Rocas', dms: [], reqs: [], blocks: [], settingsOpen: false, pushState: 'off', friendMenu: null, dmSeen: {}, report: null, reportReason: null, reportNote: '', chatDraft: '', attachMode: null, menuMsg: null, replyTo: null, reacts: [], notifs: [], notifTop: null, notifHi: {}, flashMsg: null, fStyle: null, confirm: null, photoOpen: null, lastSeenChat: this.load('ct_chat_seen') || 0, friendDraft: '', friendMsg: '', friendOk: true, copied: false,
       up: this.blankUp()
     };
     this.sb = window.supabase.createClient(window.CT_CONFIG.url, window.CT_CONFIG.key);
@@ -287,6 +287,7 @@ class Component extends DCLogic {
   }
   // ---------- loading data ----------
   async componentDidMount() {
+    try { if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'open-notifs' && this.state.meId) this.openNotifsNow(); }); } catch (e) {}
     this.timer = setInterval(() => this.setState({ now: Date.now() }), 30000);
     this.poll = setInterval(() => { if (this.state.meId && !document.hidden && !this.state.busy) this.refresh(); }, 20000);
     this.chatPoll = setInterval(() => { if (this.state.screen === 'chat' && !document.hidden) this.refreshChat(); }, 4000);
@@ -302,11 +303,13 @@ class Component extends DCLogic {
   }
   componentWillUnmount() { clearInterval(this.timer); clearInterval(this.poll); clearInterval(this.chatPoll); clearTimeout(this.toastT); clearTimeout(this.copyT); clearTimeout(this.saveT); document.removeEventListener('visibilitychange', this.onVis); }
   async afterLogin(uid) {
-    this.setState({ meId: uid });
+    this.setState({ meId: uid, dmSeen: this.load('ct_dm_seen_' + uid) || {}, notifTop: null, notifs: [], replyTo: null, reacts: [], menuMsg: null });
     await this.refresh();
     const me = this.state.db && this.state.db.profiles.find((p) => p.id === uid);
     if (!me) { this.setState({ screen: 'welcome' }); this.say('Your profile is missing. Try creating your account again.'); return; }
     this.setState({ screen: 'home', fUser: '', fName: '', fPass: '', authErr: '' });
+    if (location.hash === '#notifs') { try { history.replaceState(null, '', location.pathname); } catch (e) {} this.openNotifsNow(); }
+    this.checkPush();
     const m = (location.hash || '').match(/^#add-([a-z0-9_]{3,24})$/);
     if (m) { try { history.replaceState(null, '', location.pathname); } catch (e) {} this.addFriendByName(m[1]); }
   }
@@ -317,23 +320,117 @@ class Component extends DCLogic {
     if (bad) { this.say('Couldn’t load everything: ' + bad.error.message); if (!this.state.db) return; }
     const d = {}; names.forEach((n, i) => { d[n] = res[i].data || (this.state.db ? this.state.db[n] : []) || []; });
     this.setState({ db: d, now: Date.now() });
+    await this.refreshNotifs();
+    await this.refreshSocial();
     await this.refreshChat();
+  }
+  notifText(n, prof, climbName) {
+    const who = (prof[n.actor_id] || {}).display_name || 'Someone';
+    if (n.kind === 'like') return who + ' liked your beta' + (climbName ? ' on ' + climbName : '');
+    if (n.kind === 'comment') return who + ' commented on your beta' + (climbName ? ' on ' + climbName : '') + ': “' + n.body + '”';
+    if (n.kind === 'reply') return who + ' replied to you: “' + n.body + '”';
+    if (n.kind === 'react') return who + ' reacted ' + n.body + ' to your message';
+    if (n.kind === 'dm') return who + ' sent you a message: “' + n.body + '”';
+    if (n.kind === 'checkin') return who + ' just got to Las Rocas';
+    if (n.kind === 'plan') return who + ' is heading in today' + (n.body ? ' at ' + n.body : '');
+    if (n.kind === 'request') return who + ' sent you a friend request';
+    if (n.kind === 'accept') return who + ' accepted your friend request';
+    return who + ' did something';
+  }
+  openNotifsNow() {
+    const s = this.state, hi = {}; s.notifs.forEach((n) => { if (!n.read) hi[n.id] = true; });
+    this.setState({ screen: 'notifs', notifHi: hi, notifBack: s.screen === 'notifs' ? s.notifBack : s.screen, notifs: s.notifs.map((n) => ({ ...n, read: true })), room: 'Las Rocas' });
+    if (Object.keys(hi).length) this.sb.from('notifications').update({ read: true }).eq('user_id', s.meId).eq('read', false).then(() => {});
+  }
+  async refreshNotifs() {
+    if (!this.state.meId) return;
+    const n = await this.sb.from('notifications').select('*').eq('user_id', this.state.meId).order('created_at', { ascending: false }).limit(60);
+    if (n.error) return;
+    const list = n.data || [], top = list.length ? Math.max.apply(null, list.map((x) => x.id)) : 0, prev = this.state.notifTop;
+    if (prev != null && top > prev && this.state.screen !== 'notifs') {
+      const fresh = list.find((x) => x.id === top), db = this.state.db || { profiles: [], climbs: [] };
+      const prof = {}; db.profiles.forEach((p) => { prof[p.id] = p; });
+      const cl = fresh && fresh.climb_id ? db.climbs.find((c) => c.id === fresh.climb_id) : null;
+      if (fresh && !fresh.read) this.say('🔔 ' + this.notifText(fresh, prof, cl && cl.name));
+    }
+    this.setState({ notifs: list, notifTop: top });
   }
   async refreshChat() {
     const [m, b] = await Promise.all([
-      this.sb.from('messages').select('*').eq('community', 'Las Rocas').order('created_at', { ascending: false }).limit(this.state.chatLimit),
+      this.sb.from('messages').select('*').eq('community', this.state.room || 'Las Rocas').order('created_at', { ascending: false }).limit(this.state.chatLimit),
       this.sb.from('chat_bans').select('*')
     ]);
     if (m.error) return;
-    const patch = { chat: m.data || [], bans: (b && b.data) || [] };
-    if (this.state.screen === 'chat' && patch.chat.length) { const top = Math.max.apply(null, patch.chat.map((x) => x.id)); if (top > this.state.lastSeenChat) { patch.lastSeenChat = top; this.store('ct_chat_seen', top); } }
+    if ((m.data || []).some((x) => x.community !== (this.state.room || 'Las Rocas'))) return;
+    const ids = (m.data || []).map((x) => x.id);
+    const rx = ids.length ? await this.sb.from('message_reactions').select('*').in('message_id', ids) : { data: [] };
+    const patch = { chat: m.data || [], bans: (b && b.data) || [], reacts: (rx && !rx.error && rx.data) || [] };
+    if (this.state.screen === 'chat' && patch.chat.length) { const top = Math.max.apply(null, patch.chat.map((x) => x.id)), room = this.state.room || 'Las Rocas';
+      if (room === 'Las Rocas') { if (top > this.state.lastSeenChat) { patch.lastSeenChat = top; this.store('ct_chat_seen', top); } }
+      else if (top > (this.state.dmSeen[room] || 0)) { patch.dmSeen = { ...this.state.dmSeen, [room]: top }; this.store('ct_dm_seen_' + this.state.meId, patch.dmSeen); } }
     this.setState(patch);
   }
   ask(title, text, btn, fn) { this.setState({ confirm: { title, text, btn, fn }, menuMsg: null }); }
   async chatSend(row, label) {
     await this.act(label || '', async () => {
-      this.check(await this.sb.from('messages').insert({ community: 'Las Rocas', user_id: this.state.meId, body: this.state.chatDraft.trim().slice(0, 1000), ...row }));
-      this.setState({ chatDraft: '', attachMode: null });
+      const rt = this.state.replyTo ? { reply_to: this.state.replyTo } : {};
+      this.check(await this.sb.from('messages').insert({ community: this.state.room || 'Las Rocas', user_id: this.state.meId, body: this.state.chatDraft.trim().slice(0, 1000), ...rt, ...row }));
+      this.setState({ chatDraft: '', attachMode: null, replyTo: null });
+    });
+  }
+  dmRoom(a, b) { return 'dm:' + [a, b].sort().join(':'); }
+  async refreshSocial() {
+    if (!this.state.meId) return;
+    const [r, b, d] = await Promise.all([
+      this.sb.from('friend_requests').select('*'),
+      this.sb.from('blocks').select('*'),
+      this.sb.from('messages').select('*').like('community', 'dm:%').order('created_at', { ascending: false }).limit(400)
+    ]);
+    const me = this.state.meId;
+    this.setState({ reqs: (!r.error && r.data) || [], blocks: (!b.error && (b.data || []).filter((x) => x.user_id === me)) || [], dms: (!d.error && (d.data || []).filter((x) => x.community.indexOf(me) >= 0)) || [] });
+  }
+  openDM(uid) {
+    const room = this.dmRoom(this.state.meId, uid);
+    const seen = { ...this.state.dmSeen }; const top = this.state.dms.filter((m) => m.community === room).reduce((a, m) => Math.max(a, m.id), 0); seen[room] = Math.max(seen[room] || 0, top);
+    this.store('ct_dm_seen_' + this.state.meId, seen);
+    this.setState({ room, chat: [], reacts: [], replyTo: null, menuMsg: null, screen: 'chat', chatBack: this.state.screen, dmSeen: seen, friendMenu: null });
+    setTimeout(() => this.refreshChat(), 0);
+  }
+  leaveChat() {
+    const back = this.state.room === 'Las Rocas' ? 'gym' : (this.state.chatBack || 'friends');
+    this.setState({ room: 'Las Rocas', chat: [], reacts: [], replyTo: null, menuMsg: null, screen: back });
+    setTimeout(() => this.refreshChat(), 0);
+  }
+  pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  async swReg() { const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; return reg; }
+  async checkPush() {
+    try {
+      if (!this.pushSupported()) return this.setState({ pushState: 'unsupported' });
+      if (Notification.permission === 'denied') return this.setState({ pushState: 'denied' });
+      const reg = await this.swReg(); const sub = await reg.pushManager.getSubscription();
+      if (sub && this.state.meId) { const j = sub.toJSON(); await this.sb.from('push_subs').upsert({ endpoint: j.endpoint, user_id: this.state.meId, p256dh: j.keys.p256dh, auth: j.keys.auth }); }
+      this.setState({ pushState: sub ? 'on' : 'off' });
+    } catch (e) { this.setState({ pushState: 'off' }); }
+  }
+  enablePush() {
+    if (!this.pushSupported()) return this.say('On iPhone, first add Climb Time to your Home Screen (Share → Add to Home Screen), then open it from there and turn this on.');
+    const perm = Notification.requestPermission();
+    this.act('Turning on alerts…', async () => {
+      if ((await perm) !== 'granted') { this.setState({ pushState: Notification.permission === 'denied' ? 'denied' : 'off' }); return this.say('Alerts are blocked. Allow notifications for Climb Time in your phone’s Settings.'); }
+      const reg = await this.swReg();
+      const key = 'BOQUpnbjMaIUodNq0MtMvUU6wFguTc8L1TcmNKI0kzLxxBfC9_R3As7zoVmZl4N9x7x760Mktg-shUM4TPSj0kE'.replace(/-/g, '+').replace(/_/g, '/'); const raw = atob(key + '==='.slice((key.length + 3) % 4)); const u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i);
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8 });
+      const j = sub.toJSON();
+      this.check(await this.sb.from('push_subs').upsert({ endpoint: j.endpoint, user_id: this.state.meId, p256dh: j.keys.p256dh, auth: j.keys.auth }));
+      this.setState({ pushState: 'on' }); this.say('Phone alerts are on.');
+    });
+  }
+  disablePush() {
+    this.act('', async () => {
+      const reg = await this.swReg(); const sub = await reg.pushManager.getSubscription();
+      if (sub) { await this.sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+      this.setState({ pushState: 'off' });
     });
   }
   async addFriendByName(name) {
@@ -341,10 +438,19 @@ class Component extends DCLogic {
     const p = db.profiles.find((x) => x.username === q);
     if (!p) return this.setState({ friendMsg: 'No climber found with @' + q + '.', friendOk: false });
     if (p.id === this.state.meId) return this.setState({ friendMsg: 'That’s you!', friendOk: false });
-    if (db.friendships.some((f) => f.user_id === this.state.meId && f.friend_id === p.id)) return this.setState({ friendMsg: p.display_name + ' is already your friend.', friendOk: true, friendDraft: '' });
+    const me = this.state.meId;
+    if (db.friendships.some((f) => f.user_id === me && f.friend_id === p.id)) return this.setState({ friendMsg: p.display_name + ' is already your friend.', friendOk: true, friendDraft: '' });
+    if (this.state.blocks.some((b) => b.blocked_id === p.id)) return this.setState({ friendMsg: 'You blocked ' + p.display_name + '. Unblock them first.', friendOk: false });
+    if (this.state.reqs.some((r) => r.from_id === me && r.to_id === p.id)) return this.setState({ friendMsg: 'Request already sent to ' + p.display_name + '.', friendOk: true, friendDraft: '' });
     await this.act('', async () => {
-      this.check(await this.sb.from('friendships').insert({ user_id: this.state.meId, friend_id: p.id }));
-      this.setState({ friendMsg: 'Added ' + p.display_name + ' as a friend.', friendOk: true, friendDraft: '' });
+      if (this.state.reqs.some((r) => r.from_id === p.id && r.to_id === me)) {
+        this.check(await this.sb.rpc('accept_friend', { other: p.id }));
+        this.setState({ friendMsg: 'You and ' + p.display_name + ' are now friends.', friendOk: true, friendDraft: '' });
+      } else {
+        const res = await this.sb.from('friend_requests').insert({ from_id: me, to_id: p.id });
+        if (res.error) return this.setState({ friendMsg: /security|policy/i.test(res.error.message) ? 'Can’t send a request to ' + p.display_name + '.' : res.error.message, friendOk: false });
+        this.setState({ friendMsg: 'Friend request sent to ' + p.display_name + '.', friendOk: true, friendDraft: '' });
+      }
     });
   }
   saveProfile(patch) {
@@ -369,6 +475,7 @@ class Component extends DCLogic {
 
   renderVals() {
     const WOOD = '#E6CCAA';
+    const STYLES = ['Slab', 'Overhang', 'Crimps', 'Dynos', 'Compression'];
     const s = this.state, G = this.grades(), H = 3600000, T = this.theme(s.themeName);
     const db = s.db || { reports: [], profiles: [], checkins: [], plans: [], friendships: [], walls: [], announcement: [], climbs: [], videos: [], video_likes: [], comments: [], logs: [], takedown_votes: [] };
     const meRow = db.profiles.find((p) => p.id === s.meId) || { display_name: '', username: '', bio: '', avatar_color: '#D9A465', style: 'Slab' };
@@ -531,7 +638,21 @@ class Component extends DCLogic {
     const dayKey = (ms) => this.dayStart(ms);
     const dayName = (ms) => { const k = Math.round((today0 - dayKey(ms)) / 86400000); return k === 0 ? 'Today' : k === 1 ? 'Yesterday' : new Date(ms).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
     const banText = (b) => !b ? '' : !b.until ? 'Banned from chat' : 'Timed out until ' + this.clock(Date.parse(b.until)) + (dayKey(Date.parse(b.until)) !== today0 ? ' ' + new Date(b.until).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '');
-    const asc = s.chat.slice().sort((a, b) => a.id - b.id);
+    const isDM = (s.room || 'Las Rocas') !== 'Las Rocas';
+    const blockedIds = {}; (s.blocks || []).forEach((b) => { blockedIds[b.blocked_id] = true; });
+    const dmOther = isDM ? s.room.split(':').slice(1).find((x) => x !== s.meId) : null, dmP = dmOther ? prof[dmOther] : null;
+    const asc = s.chat.slice().filter((m) => isDM || !blockedIds[m.user_id]).sort((a, b) => a.id - b.id);
+    const rxBy = {}; (s.reacts || []).forEach((r) => { (rxBy[r.message_id] = rxBy[r.message_id] || []).push(r); });
+    const msgById = {}; asc.forEach((m) => { msgById[m.id] = m; });
+    const snip = (m) => !m ? 'Original message was deleted' : m.body ? m.body : m.kind === 'photo' ? '📷 Photo' : m.kind === 'video' ? '🎥 Video' : m.kind === 'climb' ? '🧗 Shared a climb' : '🎬 Beta video';
+    const recent = () => Date.now() - (this.justHeld || 0) < 700;
+    const jump = (id) => { const el = document.getElementById('ct-msg-' + id); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); this.setState({ flashMsg: id }); clearTimeout(this.flashT); this.flashT = setTimeout(() => this.setState({ flashMsg: null }), 1600); };
+    this.jumpMsg = jump;
+    const hold = (id) => ({
+      start: () => { clearTimeout(this.holdT); this.holdT = setTimeout(() => { this.justHeld = Date.now(); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} this.setState({ menuMsg: id }); }, 420); },
+      end: () => clearTimeout(this.holdT),
+      ctx: (e) => { e.preventDefault(); clearTimeout(this.holdT); this.justHeld = Date.now(); this.setState({ menuMsg: id }); } });
+    const groupRx = (list) => { const c = {}; list.forEach((r) => { c[r.emoji] = (c[r.emoji] || 0) + 1; }); const ks = Object.keys(c).sort((a, b) => c[b] - c[a]); return ks.slice(0, 3).join('') + (list.length > 1 ? ' ' + list.length : ''); };
     const shown = asc.map((m, i) => {
       const prev = asc[i - 1], t0 = Date.parse(m.created_at), mine = m.user_id === s.meId, w = who(m.user_id);
       const same = !!prev && prev.user_id === m.user_id && t0 - Date.parse(prev.created_at) < 5 * 60000 && dayKey(Date.parse(prev.created_at)) === dayKey(t0);
@@ -548,10 +669,16 @@ class Component extends DCLogic {
         climbName: isClimb ? cl.name : isBeta ? (betaClimb ? betaClimb.name : 'A climb') : '', climbColor: isClimb ? cl.color : '#A9B6CC',
         climbSub: isClimb ? cl.wall + ' · ' + cl.gymLabel + ' · ' + cl.statusLabel : isBeta ? who(vd.user_id).by + (vd.duration ? ' · ' + this.dur(vd.duration) : '') : '',
         betaThumb: isBeta ? this.url(vd.path) + '#t=0.1' : '',
-        openPhoto: () => this.setState({ photoOpen: this.url(m.media_path) }),
-        openClimb: () => this.setState({ screen: 'route', selectedId: m.climb_id, vidIdx: 0, videoOpen: false, logOpen: false, confirmDelete: false }),
-        openBeta: () => { const r = vd && routeById[vd.climb_id]; if (!r) return; const idx = r.vids.findIndex((x) => x.id === vd.id); this.setState({ screen: 'route', selectedId: r.id, vidIdx: Math.max(0, idx), videoOpen: true, logOpen: false, confirmDelete: false }); },
-        canManage: mine || isAdmin, openMenu: () => this.setState({ menuMsg: m.id }) };
+        openPhoto: () => { if (!recent()) this.setState({ photoOpen: this.url(m.media_path) }); },
+        openClimb: () => { if (!recent()) this.setState({ screen: 'route', selectedId: m.climb_id, vidIdx: 0, videoOpen: false, logOpen: false, confirmDelete: false }); },
+        openBeta: () => { const r = vd && routeById[vd.climb_id]; if (!r || recent()) return; const idx = r.vids.findIndex((x) => x.id === vd.id); this.setState({ screen: 'route', selectedId: r.id, vidIdx: Math.max(0, idx), videoOpen: true, logOpen: false, confirmDelete: false }); },
+        canManage: mine || isAdmin, openMenu: () => this.setState({ menuMsg: m.id }),
+        domId: 'ct-msg-' + m.id, holdStart: hold(m.id).start, holdEnd: hold(m.id).end, holdCtx: hold(m.id).ctx,
+        ring: s.flashMsg === m.id ? '0 0 0 3px #C98E4E' : 'none',
+        hasRx: !!(rxBy[m.id] && rxBy[m.id].length), rxText: rxBy[m.id] ? groupRx(rxBy[m.id]) : '', rxSide: mine ? 'left:-10px' : 'right:-10px', rxTop: rxBy[m.id] && rxBy[m.id].length ? '14px' : '0',
+        rxMine: !!(rxBy[m.id] || []).find((r) => r.user_id === s.meId), openRx: () => this.setState({ menuMsg: m.id }),
+        hasReply: m.reply_to != null, replyHead: (() => { if (m.reply_to == null) return ''; const o = msgById[m.reply_to]; const on = !o ? 'a message' : o.user_id === s.meId ? (mine ? 'yourself' : 'you') : who(o.user_id).by.split(' ')[0]; return (mine ? 'You' : w.by.split(' ')[0]) + ' replied to ' + on; })(),
+        replySnip: m.reply_to != null ? snip(msgById[m.reply_to]) : '', jumpReply: () => { if (msgById[m.reply_to]) jump(m.reply_to); } };
     });
     const last = asc[asc.length - 1];
     const lastText = (m) => { const n = m.user_id === s.meId ? 'You' : who(m.user_id).by.split(' ')[0]; const k = m.kind;
@@ -576,8 +703,8 @@ class Component extends DCLogic {
         const cv = kind === 'photo' ? { blob: await this.shrink(f, 1600), ext: 'jpg' } : await this.compressVideo(f);
         if (kind === 'video') this.setState({ busy: 'Sending video…' });
         const path = await this.putFile(s.meId + '/chat', cv.blob, cv.ext);
-        this.check(await this.sb.from('messages').insert({ community: 'Las Rocas', user_id: s.meId, kind, media_path: path, body: s.chatDraft.trim().slice(0, 1000) }));
-        this.setState({ chatDraft: '' });
+        this.check(await this.sb.from('messages').insert({ community: s.room || 'Las Rocas', user_id: s.meId, kind, media_path: path, body: s.chatDraft.trim().slice(0, 1000), ...(s.replyTo ? { reply_to: s.replyTo } : {}) }));
+        this.setState({ chatDraft: '', replyTo: null });
       }); };
 
     return {
@@ -618,11 +745,13 @@ class Component extends DCLogic {
         }
         return { ...base, target: r.kind, what: 'reported' };
       }),
-      isChat: s.screen === 'chat', chatItems: shown.slice().reverse(), chatEmpty: shown.length === 0,
+      isChat: s.screen === 'chat', chatItems: shown.slice().reverse(), chatEmpty: shown.length === 0, chatHasMsgs: shown.length > 0 && !(s.chat.length >= s.chatLimit),
       openChat: () => { const top = s.chat.length ? Math.max.apply(null, s.chat.map((x) => x.id)) : s.lastSeenChat; this.store('ct_chat_seen', top); this.setState({ screen: 'chat', lastSeenChat: top }); this.refreshChat(); },
       chatPreview: last ? lastText(last) : 'Say hi to everyone at Las Rocas', hasUnread: unread > 0, unreadLabel: unread > 99 ? '99+' : String(unread),
-      chatSub: db.profiles.length + (db.profiles.length === 1 ? ' member' : ' members') + ' · ' + allHere.length + ' here now',
-      canChat: !myBan, chatBlocked: !!myBan, chatBlockedText: myBan ? (myBan.until ? 'You\u2019re timed out until ' + banText(myBan).replace('Timed out until ', '') + '.' : 'An admin removed you from this chat.') : '',
+      chatSub: isDM ? (dmP ? '@' + dmP.username : '') : db.profiles.length + (db.profiles.length === 1 ? ' member' : ' members') + ' · ' + allHere.length + ' here now',
+      chatTitle: isDM ? (dmP ? dmP.display_name : 'Message') : 'Las Rocas', isDM, notDM: !isDM, dmAv: dmP ? avc(dmP) : '#A9B6CC', dmIni: dmP ? avi(dmP) : '', openDmP: openP(dmOther),
+      leaveChat: () => this.leaveChat(), chatBackLabel: isDM ? 'Back to friends' : 'Back to Las Rocas',
+      canChat: isDM ? !!(dmOther && friendIds[dmOther] && !blockedIds[dmOther]) : !myBan, chatBlocked: isDM ? !(dmOther && friendIds[dmOther] && !blockedIds[dmOther]) : !!myBan, chatBlockedText: isDM ? 'You can only message friends.' : myBan ? (myBan.until ? 'You\u2019re timed out until ' + banText(myBan).replace('Timed out until ', '') + '.' : 'An admin removed you from this chat.') : '',
       chatDraft: s.chatDraft, hasChatDraft: !!s.chatDraft.trim(), onChatDraft: (e) => this.setState({ chatDraft: e.target.value }),
       sendChat: (e) => { e.preventDefault(); if (!s.chatDraft.trim() || busy) return; this.chatSend({ kind: 'text' }); },
       openAttach: () => this.setState({ attachMode: 'menu' }), closeAttach: () => this.setState({ attachMode: null }), attachBack: () => this.setState({ attachMode: 'menu' }),
@@ -632,10 +761,63 @@ class Component extends DCLogic {
       pickClimbs: () => this.setState({ attachMode: 'climb' }), pickBeta: () => this.setState({ attachMode: 'beta' }),
       onChatPhoto: chatFile('photo'), onChatVideo: chatFile('video'),
       menuOpen: !!menuM && s.screen === 'chat', closeMenu: () => this.setState({ menuMsg: null }),
+      closeMenuBg: (e) => { if (e.target === e.currentTarget && !recent()) this.setState({ menuMsg: null }); },
+      ...(() => {
+        if (!menuM) return { mx: { emojis: [], reactors: [] } };
+        const mine = menuM.user_id === s.meId, list = rxBy[menuM.id] || [], myRx = list.find((r) => r.user_id === s.meId);
+        const react = (e) => () => {
+          const had = myRx && myRx.emoji === e;
+          this.setState((st) => ({ menuMsg: null, reacts: st.reacts.filter((r) => !(r.message_id === menuM.id && r.user_id === s.meId)).concat(had ? [] : [{ message_id: menuM.id, user_id: s.meId, emoji: e, created_at: new Date().toISOString() }]) }));
+          (async () => {
+            const res = had ? await this.sb.from('message_reactions').delete().eq('message_id', menuM.id).eq('user_id', s.meId)
+              : await this.sb.from('message_reactions').upsert({ message_id: menuM.id, user_id: s.meId, emoji: e });
+            if (res.error) this.say(/relation|does not exist|schema cache/i.test(res.error.message) ? 'Reactions need the latest database update (update-5.sql).' : res.error.message);
+            this.refreshChat();
+          })();
+        };
+        return { mx: {
+          align: mine ? 'flex-end' : 'flex-start', bg: mine ? WOOD : T.surf, fg: mine ? '#0E1A2F' : T.text, bd: mine ? '#D4B48B' : T.line,
+          name: mine ? 'You' : who(menuM.user_id).by, text: snip(menuM),
+          emojis: ['❤️', '👍', '👎', '😂', '‼️', '❓', '🔥', '😮', '😍', '🙌', '💪', '🧗'].map((e) => ({ e, label: 'React ' + e, on: !!myRx && myRx.emoji === e, bg: myRx && myRx.emoji === e ? '#C98E4E' : 'transparent', pick: react(e) })),
+          reactors: list.map((r) => ({ emoji: r.emoji, name: r.user_id === s.meId ? 'You' : who(r.user_id).by })), hasReactors: list.length > 0,
+          canChat: isDM ? !!(dmOther && friendIds[dmOther]) : !myBan,
+          reply: () => { const el = document.getElementById('ct-chat'); if (el) el.focus(); this.setState({ replyTo: menuM.id, menuMsg: null }); },
+          canCopy: !!menuM.body, copy: () => { try { navigator.clipboard.writeText(menuM.body); this.say('Copied'); } catch (e) {} this.setState({ menuMsg: null }); } } };
+      })(),
+      ...(() => {
+        const unreadN = s.notifs.filter((n) => !n.read).length;
+        const icon = { like: '❤️', comment: '💬', reply: '↩️', dm: '✉️', checkin: '📍', plan: '🕒', request: '👋', accept: '🤝' };
+        const items = s.notifs.map((n) => {
+          const w = who(n.actor_id), cl = n.climb_id ? routeById[n.climb_id] : null;
+          const open = () => {
+            if (n.kind === 'checkin' || n.kind === 'plan') return this.setState({ screen: 'gym' });
+            if (n.kind === 'request') return this.setState({ screen: 'friends' });
+            if (n.kind === 'accept') return openP(n.actor_id)();
+            if (n.kind === 'dm') { if (!friendIds[n.actor_id]) return this.say('You’re no longer friends with them.'); this.openDM(n.actor_id); return setTimeout(() => this.jumpMsg && this.jumpMsg(n.message_id), 700); }
+            if (n.kind === 'like' || n.kind === 'comment') {
+              if (!cl) return this.say('That climb was removed.');
+              const idx = cl.vids.findIndex((x) => x.id === n.video_id);
+              return this.setState({ screen: 'route', selectedId: cl.id, vidIdx: Math.max(0, idx), videoOpen: idx >= 0, logOpen: false });
+            }
+            this.setState({ screen: 'chat' }); this.refreshChat().then(() => setTimeout(() => this.jumpMsg && this.jumpMsg(n.message_id), 150));
+          };
+          return { id: n.id, text: this.notifText(n, prof, cl && cl.name), badge: icon[n.kind] || n.body, when: this.ago(Date.parse(n.created_at)),
+            initials: w.initials, color: w.color, openP: w.openP, open, hi: !!s.notifHi[n.id], bg: s.notifHi[n.id] ? T.surf2 : T.surf };
+        });
+        return {
+          isNotifs: s.screen === 'notifs', notifItems: items, noNotifs: items.length === 0, hasNotifItems: items.length > 0, hasNotifBadge: unreadN > 0, notifBadge: unreadN > 9 ? '9+' : String(unreadN),
+          bellLabel: unreadN ? 'Notifications, ' + unreadN + ' new' : 'Notifications',
+          openNotifs: () => this.openNotifsNow(),
+          notifsBack: () => this.setState({ screen: s.notifBack || 'home' }),
+          clearNotifs: () => this.ask('Clear all notifications?', 'This empties your notifications list.', 'Clear', () => this.act('', async () => { this.check(await this.sb.from('notifications').delete().eq('user_id', s.meId)); this.setState({ notifs: [] }); })) };
+      })(),
+      replyOpen: !!s.replyTo && s.screen === 'chat', cancelReply: () => this.setState({ replyTo: null }),
+      replyBarName: (() => { const o = s.replyTo && msgById[s.replyTo]; return !o ? '' : 'Replying to ' + (o.user_id === s.meId ? 'yourself' : who(o.user_id).by); })(),
+      replyBarText: s.replyTo ? snip(msgById[s.replyTo]) : '', chatPlaceholder: s.replyTo ? 'Reply…' : isDM ? 'Message ' + (dmP ? dmP.display_name.split(' ')[0] : '') + '…' : 'Message Las Rocas…',
       mm: { name: mmName, initials: mmW.initials, color: mmW.color, status: mmBan ? banText(mmBan) : menuM ? 'Sent ' + this.clock(Date.parse(menuM.created_at)) : '',
         canDelete: mmUser === s.meId || isAdmin, canReport: mmUser !== s.meId,
         report: () => this.setState({ menuMsg: null, report: { kind: 'message', id: menuM.id, title: 'Report message' }, reportReason: null, reportNote: '' }),
-        canMod: isAdmin && mmUser !== s.meId, isBlocked: !!mmBan, notBanned: !mmBan || !!mmBan.until, timeouts,
+        canMod: isAdmin && mmUser !== s.meId && !isDM, isBlocked: !!mmBan, notBanned: !mmBan || !!mmBan.until, timeouts,
         del: () => menuM && this.ask('Delete this message?', (mmUser === s.meId ? 'Your' : mmW.by + '\u2019s') + ' message will be removed for everyone. This can\u2019t be undone.', 'Delete', () => this.act('', async () => { this.check(await this.sb.from('messages').delete().eq('id', menuM.id)); })),
         ban: () => this.ask('Ban ' + mmW.by + ' from chat?', mmW.by + ' won\u2019t be able to send messages until you lift the ban in your admin tools. They can still use the rest of the app.', 'Ban', () => doBan(mmUser, null)),
         lift: () => { this.setState({ menuMsg: null }); lift(mmUser); } },
@@ -852,7 +1034,7 @@ class Component extends DCLogic {
       copyInvite: () => { try { navigator.clipboard && navigator.clipboard.writeText(location.origin + location.pathname + '#add-' + meP0.username); } catch (err) {} this.setState({ copied: true }); clearTimeout(this.copyT); this.copyT = setTimeout(() => this.setState({ copied: false }), 2000); },
       themeChips: [['blue', 'Baby blue', '#A9CDEB'], ['light', 'Light', '#FBF4E8'], ['dark', 'Dark', '#0E1A2E']].map(([k, l, dot]) => ({ label: l, dot, on: s.themeName === k, ...sw(s.themeName === k), pick: () => { try { localStorage.setItem('ct_theme', k); } catch (e) {} this.setState({ themeName: k }); } })),
 
-      isWelcome: s.screen === 'welcome', isAuthForm: s.screen === 'signup' || s.screen === 'login', isSignup: s.screen === 'signup',
+      isWelcome: s.screen === 'welcome', isAuthForm: s.screen === 'signup' || s.screen === 'login', isSignup: s.screen === 'signup', signupStyles: STYLES.map((t) => ({ label: t, on: s.fStyle === t, ...chip(s.fStyle === t), pick: () => this.setState({ fStyle: t, authErr: '' }) })),
       showNav: ['welcome', 'signup', 'login', 'loading', 'chat'].indexOf(s.screen) < 0,
       goSignup: () => this.setState({ screen: 'signup', authErr: '', fPass: '' }), goLogin: () => this.setState({ screen: 'login', authErr: '', fPass: '' }), goWelcome: () => this.setState({ screen: 'welcome', authErr: '' }),
       switchAuth: () => this.setState({ screen: s.screen === 'signup' ? 'login' : 'signup', authErr: '' }),
@@ -874,13 +1056,14 @@ class Component extends DCLogic {
               if (!/^[a-z0-9_]{3,24}$/.test(u)) return err('Usernames are 3 to 24 letters, numbers or underscores.');
               const dn = s.fName.trim(); if (!dn) return err('Add a display name so people know who you are.'); if (dn.length > 30) return err('Keep your display name under 30 characters.');
               if (pw.length < 8) return err('Your password needs at least 8 characters.');
+              if (!s.fStyle) return err('Pick your climbing style so people know what you love.');
               const ok = await this.sb.rpc('username_available', { u });
               if (ok.error) return err(ok.error.message);
               if (ok.data === false) return err('That username is taken. Try another.');
               const res = await this.sb.auth.signUp({ email, password: pw, options: { data: { username: u, display_name: dn } } });
               if (res.error) return err(res.error.message);
               if (!res.data.session) return err('Account made, but Supabase wants an email confirmation. Turn off “Confirm email” in Supabase, then log in.');
-              remember(); this.setState({ busy: '' }); await this.afterLogin(res.data.user.id);
+              remember(); await this.sb.from('profiles').update({ style: s.fStyle }).eq('id', res.data.user.id); this.setState({ busy: '', fStyle: null }); await this.afterLogin(res.data.user.id);
             } else {
               const res = await this.sb.auth.signInWithPassword({ email, password: pw });
               if (res.error) return err(/invalid/i.test(res.error.message) ? 'That username or password isn’t right.' : res.error.message);
@@ -925,13 +1108,72 @@ class Component extends DCLogic {
         const posted = all.filter((r) => r.createdBy === pid).map((r) => ({ ...r, sub: r.wall + ' · ' + r.videoCountLabel + ' · ' + r.firstLabel }));
         return { isPerson: true, ps: {
           name: pp.display_name, handle: '@' + pp.username, style: pp.style || 'All-round', bio: pp.bio || '', hasBio: !!pp.bio,
-          av: avc(pp), initials: avi(pp), isFriend, notFriend: !isFriend,
-          addFriend: () => this.addFriendByName(pp.username),
-          removeFriend: () => this.ask('Remove ' + pp.display_name + ' as a friend?', 'You can add them again any time.', 'Remove', () => this.act('', async () => { this.check(await this.sb.from('friendships').delete().eq('user_id', s.meId).eq('friend_id', pid)); })),
+          av: avc(pp), initials: avi(pp), isFriend, notFriend: !isFriend && !(s.reqs || []).some((r) => (r.from_id === s.meId && r.to_id === pid) || (r.from_id === pid && r.to_id === s.meId)) && !(s.blocks || []).some((b) => b.blocked_id === pid), notBlocked: !(s.blocks || []).some((b) => b.blocked_id === pid),
+          addFriend: () => this.addFriendByName(pp.username).then(() => this.say(this.state.friendMsg)),
+          reqOut: (s.reqs || []).some((r) => r.from_id === s.meId && r.to_id === pid), reqIn: (s.reqs || []).some((r) => r.from_id === pid && r.to_id === s.meId),
+          blocked: (s.blocks || []).some((b) => b.blocked_id === pid),
+          message: () => this.openDM(pid), block: () => this.blockF && this.blockF(pp),
+          unblock: () => this.act('', async () => { this.check(await this.sb.from('blocks').delete().eq('user_id', s.meId).eq('blocked_id', pid)); }),
+          removeFriend: () => this.removeF && this.removeF(pp),
           hasStatus: !!(ck || pl), status: ck ? 'At Las Rocas now' : pl ? 'Heading in ' + planText(Date.parse(pl.at)) : '', statusColor: ck ? '#34D399' : '#C98E4E',
           sendsN: theirLogs.length, vidsN: theirVids.length, hardest: graded.length ? G[Math.max.apply(null, graded)] : '—',
           posted, hasPosted: posted.length > 0, sends, hasSends: sends.length > 0, noActivity: !posted.length && !sends.length,
           back: () => this.setState({ screen: s.personBack || 'home' }) } };
+      })(),
+      ...(() => {
+        const me = s.meId, blockedIds = {}; (s.blocks || []).forEach((b) => { blockedIds[b.blocked_id] = true; });
+        const lastBy = {}, unreadBy = {};
+        (s.dms || []).forEach((m) => { const o = m.community.split(':').slice(1).find((x) => x !== me); if (!o) return;
+          if (!lastBy[o] || m.id > lastBy[o].id) lastBy[o] = m;
+          if (m.user_id !== me && m.id > (s.dmSeen[m.community] || 0)) unreadBy[o] = (unreadBy[o] || 0) + 1; });
+        const statusOf = (uid) => { const ck = db.checkins.find((c) => c.user_id === uid && Date.parse(c.ends_at) > s.now); if (ck) return { t: 'At Las Rocas now', c: '#34D399' };
+          const pl = db.plans.find((x) => x.user_id === uid && Date.parse(x.at) > s.now - 30 * 60000); return pl ? { t: 'Heading in ' + planText(Date.parse(pl.at)), c: '#C98E4E' } : null; };
+        const preview = (m) => (m.user_id === me ? 'You: ' : '') + (m.body || (m.kind === 'photo' ? 'Sent a photo' : m.kind === 'video' ? 'Sent a video' : m.kind === 'climb' ? 'Shared a climb' : 'Shared beta'));
+        const fr = Object.keys(friendIds).map((id) => prof[id]).filter(Boolean).sort((a, b) => ((lastBy[b.id] || {}).id || 0) - ((lastBy[a.id] || {}).id || 0) || a.display_name.localeCompare(b.display_name)).map((p) => {
+          const st = statusOf(p.id), lm = lastBy[p.id], un = unreadBy[p.id] || 0;
+          return { id: p.id, name: p.display_name, initials: avi(p), color: avc(p), openP: openP(p.id),
+            sub: lm ? preview(lm) : st ? st.t : '@' + p.username, subWeight: un ? '700' : '400', subColor: un ? T.text : T.muted,
+            hasDot: !!st, dot: st ? st.c : 'transparent', hasUnread: un > 0, unread: un > 9 ? '9+' : String(un), when: lm ? this.ago(Date.parse(lm.created_at)) : '',
+            message: () => this.openDM(p.id), more: () => this.setState({ friendMenu: p.id }), moreLabel: 'More options for ' + p.display_name };
+        });
+        const inc = (s.reqs || []).filter((r) => r.to_id === me && prof[r.from_id]).map((r) => { const p = prof[r.from_id];
+          return { name: p.display_name, handle: '@' + p.username, initials: avi(p), color: avc(p), openP: openP(p.id), when: this.ago(Date.parse(r.created_at)),
+            accept: () => this.act('', async () => { this.check(await this.sb.rpc('accept_friend', { other: p.id })); this.say('You and ' + p.display_name + ' are now friends.'); }),
+            decline: () => this.act('', async () => { this.check(await this.sb.from('friend_requests').delete().eq('from_id', p.id).eq('to_id', me)); }) }; });
+        const out = (s.reqs || []).filter((r) => r.from_id === me && prof[r.to_id]).map((r) => { const p = prof[r.to_id];
+          return { name: p.display_name, handle: '@' + p.username, initials: avi(p), color: avc(p), openP: openP(p.id),
+            cancel: () => this.act('', async () => { this.check(await this.sb.from('friend_requests').delete().eq('from_id', me).eq('to_id', p.id)); }) }; });
+        const bl = (s.blocks || []).map((b) => prof[b.blocked_id]).filter(Boolean).map((p) => ({ name: p.display_name, handle: '@' + p.username, initials: avi(p), color: avc(p),
+          unblock: () => this.act('', async () => { this.check(await this.sb.from('blocks').delete().eq('user_id', me).eq('blocked_id', p.id)); this.say('Unblocked ' + p.display_name + '.'); }) }));
+        const fmP = s.friendMenu ? prof[s.friendMenu] : null;
+        const removeF = (p) => this.ask('Remove ' + p.display_name + '?', 'You won’t be friends anymore and can’t message each other. You can send a new request later.', 'Remove', () => this.act('', async () => { this.check(await this.sb.rpc('remove_friend', { other: p.id })); this.setState({ friendMenu: null }); }));
+        const blockF = (p) => this.ask('Block ' + p.display_name + '?', 'They’ll be removed as a friend, can’t message you or send you requests, and you won’t see their messages in the Las Rocas chat.', 'Block', () => this.act('', async () => { this.check(await this.sb.rpc('block_user', { other: p.id })); this.setState({ friendMenu: null, screen: s.screen === 'person' ? 'friends' : s.screen }); this.say('Blocked ' + p.display_name + '.'); }));
+        this.removeF = removeF; this.blockF = blockF;
+        const totalUnread = Object.keys(unreadBy).filter((k) => friendIds[k]).reduce((a, k) => a + unreadBy[k], 0);
+        const badge = totalUnread + inc.length;
+        return {
+          isFriends: s.screen === 'friends', goFriends: () => this.setState({ screen: 'friends', logOpen: false, friendMsg: '' }), tabFriends: s.screen === 'friends' ? T.accText : T.muted,
+          hasFriendsBadge: badge > 0, friendsBadge: badge > 9 ? '9+' : String(badge), friendsBadgeLabel: badge + ' new',
+          friendRows: fr, hasFriendRows: fr.length > 0, noFriendRows: fr.length === 0,
+          incoming: inc, hasIncoming: inc.length > 0, outgoing: out, hasOutgoing: out.length > 0, blockedRows: bl, hasBlocked: bl.length > 0,
+          fmOpen: !!fmP && s.screen === 'friends', fmName: fmP ? fmP.display_name : '', fmIni: fmP ? avi(fmP) : '', fmColor: fmP ? avc(fmP) : '#A9B6CC',
+          fmProfile: () => { const id = s.friendMenu; this.setState({ friendMenu: null }); openP(id)(); }, fmMessage: () => fmP && this.openDM(fmP.id),
+          fmRemove: () => fmP && removeF(fmP), fmBlock: () => fmP && blockF(fmP), fmClose: () => this.setState({ friendMenu: null }),
+          shareInvite: () => { const url = location.origin + location.pathname + '#add-' + meP0.username;
+            if (navigator.share) navigator.share({ title: 'Climb Time', text: 'Add me on Climb Time', url }).catch(() => {}); else { try { navigator.clipboard.writeText(url); this.say('Invite link copied.'); } catch (e) {} } },
+          canShare: !!navigator.share,
+          // settings sheet
+          openSettings: () => this.setState({ settingsOpen: true }), closeSettings: () => this.setState({ settingsOpen: false }), closeSettingsBg: (e) => { if (e.target === e.currentTarget) this.setState({ settingsOpen: false }); },
+          settingsOpen: !!s.settingsOpen && s.screen === 'profile',
+          pushOn: s.pushState === 'on', pushOff: s.pushState === 'off', pushDenied: s.pushState === 'denied', pushUnsupported: s.pushState === 'unsupported',
+          enablePush: () => this.enablePush(), disablePush: () => this.disablePush(),
+          notifToggles: [['checkin', 'A friend gets to the gym', 'When they tap I\u2019m at Las Rocas'], ['plan', 'A friend is heading in later today', 'When they plan a time for today'],
+            ['dm', 'A friend messages you', 'Direct messages from friends'], ['reply', 'Chat replies and reactions', 'When someone replies or reacts to your message'],
+            ['comment', 'Comments on your beta', 'When someone comments on your videos'], ['like', 'Likes on your beta', 'When someone likes your videos'],
+            ['request', 'Friend requests', 'New requests and accepted ones']].map(([k, label, sub]) => {
+            const prefs = { ...(meRow.notif_prefs || {}), ...((s.meDraft || {}).notif_prefs || {}) }, on = prefs[k] !== false;
+            return { label, sub, on, track: on ? '#34D399' : T.line2, knob: on ? '23px' : '3px', toggle: () => this.saveProfile({ notif_prefs: { ...prefs, [k]: !on } }) };
+          }) };
       })(),
       statSends: myLogged.length,
       statPosted: db.videos.filter((x) => x.user_id === s.meId).length,
@@ -939,7 +1181,7 @@ class Component extends DCLogic {
       avatarChips: [['Wood', '#D9A465'], ['Blue', '#60A5FA'], ['Green', '#34D399'], ['Purple', '#A78BFA'], ['Pink', '#F472B6'], ['Yellow', '#FACC15']].map(([n, h]) => swatch(me.color === h, h, n + ' avatar', () => this.saveProfile({ avatar_color: h }))),
       onName: (e) => this.saveProfile({ display_name: e.target.value.slice(0, 30) }),
       onBio: (e) => this.saveProfile({ bio: e.target.value.slice(0, 200) }),
-      styleChips: ['Slab', 'Overhang', 'Crimps', 'Dynos', 'Compression'].map((t) => ({ label: t, on: me.style === t, ...chip(me.style === t), pick: () => this.saveProfile({ style: t }) }))
+      styleChips: STYLES.map((t) => ({ label: t, on: me.style === t, ...chip(me.style === t), pick: () => this.saveProfile({ style: t }) }))
     };
   }
 }

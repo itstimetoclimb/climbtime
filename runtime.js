@@ -25,7 +25,7 @@
   function eventName(name, el) {
     var tag = el.localName, type = (el.getAttribute('type') || '').toLowerCase();
     if (name === 'onchange' && (tag === 'textarea' || (tag === 'input' && type !== 'file' && type !== 'checkbox' && type !== 'radio'))) return 'onInput';
-    var map = { onclick: 'onClick', onchange: 'onChange', onsubmit: 'onSubmit', oninput: 'onInput', onkeydown: 'onKeyDown' };
+    var map = { onclick: 'onClick', onchange: 'onChange', onsubmit: 'onSubmit', oninput: 'onInput', onkeydown: 'onKeyDown', ontouchstart: 'onTouchStart', ontouchend: 'onTouchEnd', ontouchmove: 'onTouchMove', ontouchcancel: 'onTouchCancel', oncontextmenu: 'onContextMenu' };
     return map[name] || null;
   }
   function kids(node, scope) {
